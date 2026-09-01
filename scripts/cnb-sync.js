@@ -17,7 +17,7 @@ function checkOnce() {
   const obj = JSON.parse(raw);
   const data = (obj && obj.data) || [];
   const snap = {};
-  for (const i of data) { snap[i.number] = i.title + '|' + i.updated_at + '|' + i.comment_count + '|' + i.state; }
+  for (const i of data) { snap[i.number] = i.title + '|' + i.updated_at + '|' + i.comment_count + '|' + i.state + '|' + (i.priority || ''); }
   let old = {};
   if (fs.existsSync(STATE)) { try { old = JSON.parse(fs.readFileSync(STATE,'utf8')); } catch {} }
   const changed = [];
