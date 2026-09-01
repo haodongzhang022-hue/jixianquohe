@@ -53,6 +53,18 @@ git push "https://cnb:<开发令牌>@cnb.cool/dongdongxiaozu/jixianquohe" HEAD:f
 # 云端发 PR → 测试门禁+评审 → 人类云端确认 → 交付合并
 ```
 
+## 5a. 三级令牌最小权限矩阵（总师方案 v3）
+
+> 原则：**不用最大权限**——平台权限=粗壳，白名单规则=工作流细控（见 docs/权限/）。
+
+| 层级 | 令牌 | 平台范围 | 用途（最小权限） | 值存放 |
+|---|---|---|---|---|
+| 用户级 | cnbcooldong | 用户全部资源(Owner) | 最高保管：交付合并 + 权限管理基座；不注入普通角色 | 环境变量 |
+| 组织级 | cnbzuzhilingpai | 组织仓库/成员管理 | 权限管理 agent 审计/巡查专用，不入业务流水线 | 环境变量（需确认设置） |
+| 仓库级 | jixianquohe2 | jixianquohe 仓库 PR 级写 | 开发 agent：推分支+发 PR（禁直推 main/禁合并） | 环境变量 |
+
+> 白名单规则：每个角色可读写自己职责内协作文档（留痕）；白名单外自动只读；越界由权限管理 agent 拦截（策略见 docs/权限/policy.json）。
+
 ## 5b. 权限与 NPC（借鉴 CNB 委托代理模型）
 - 访问令牌：在 cnb.cool 仓库页"创建访问令牌"，CNB_TOKEN 三重约束（限时/限地/限权）
 - NPC：issue.comment@npc / pull_request.comment@npc 触发各岗位角色；「替我上班」工作模式 = 写码+推分支+发 PR+按评审修改（需 Developer 权限）

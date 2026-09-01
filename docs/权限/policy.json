@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "updated": "2026-09-01",
+  "note": "角色×白名单策略草案，由权限管理agent维护，令牌值不入git",
+  "roles": {
+    "秘书": {
+      "writable": [
+        "issues/需求*",
+        "docs/需求/**",
+        "docs/计划/**",
+        "relay/**"
+      ],
+      "token_ref": "职责令牌"
+    },
+    "经理": {
+      "writable": [
+        "docs/协作/**",
+        "docs/任务分配/**",
+        "relay/**",
+        "issues/**"
+      ],
+      "token_ref": "职责令牌"
+    },
+    "开发": {
+      "writable": [
+        "packages/**",
+        "docs/模块/**",
+        "test/**"
+      ],
+      "token_ref": "jixianquohe2(仓库级PR，值存环境变量)"
+    },
+    "评审": {
+      "writable": [
+        "docs/评审/**",
+        "**/*.review.md"
+      ],
+      "token_ref": "职责令牌"
+    },
+    "测试": {
+      "writable": [
+        "docs/测试/**",
+        "test/**"
+      ],
+      "token_ref": "职责令牌"
+    },
+    "交付": {
+      "writable": [
+        "docs/交付/**",
+        "RELEASE.md",
+        "CHANGELOG.md"
+      ],
+      "token_ref": "cnbcooldong(仅合并，环境变量)"
+    },
+    "权限管理": {
+      "writable": [
+        "docs/权限/**",
+        "docs/权限/policy.json"
+      ],
+      "token_ref": "cnbzuzhilingpai(组织级审计，待环境变量)"
+    }
+  }
+}
