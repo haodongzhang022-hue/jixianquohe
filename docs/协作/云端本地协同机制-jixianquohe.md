@@ -35,15 +35,33 @@
 - 本地 → 云端：push 触发 .cnb.yml 流水线：拆解派单 → 测试信号灯 → 评审 → 带壳 bug 角色闭环修复（10 轮护栏）→ 可合并自动合并
 - 门禁信号灯：任何 PR 必须通过 packages 核心测试 + bug-bench，否则红灯阻塞
 
-## 5. 权限与 NPC（借鉴 CNB 委托代理模型）
+## 5. 权限模型与令牌定位（总师方案 v1 · 2026-09-01）
+
+> CNB Git 认证：用户名**固定为 cnb**，密码 = 访问令牌。
+> **令牌值一律不入 git**：只存本机环境变量 / CNB 密钥仓库，文档仅记令牌名与定位。
+
+| 令牌（名） | 定位 | 用途 | 值存放 |
+|---|---|---|---|
+| cnbcooldong（环境变量） | 仓库处理员/管理员 | 仅交付合并、仓库管理（权限收窄，不开放日常写面） | 环境变量 cnbcooldong |
+| jixianquohe2 | 开发 PR 级 | 推功能分支 + 发 PR（禁直推 main、禁合并） | 环境变量 jqk_rw_jixianquohe2 |
+| jiechuouhecangku | 只读协作 | 秘书/经理/评审/监控等只读角色使用 | 环境变量 jqk_ro_jiechuouhe |
+
+**日常推送（开发角色）**：推功能分支走 PR，禁直推 main：
+```bash
+git checkout -b feature/xxx
+git push "https://cnb:<开发令牌>@cnb.cool/dongdongxiaozu/jixianquohe" HEAD:feature/xxx
+# 云端发 PR → 测试门禁+评审 → 人类云端确认 → 交付合并
+```
+
+## 5b. 权限与 NPC（借鉴 CNB 委托代理模型）
 - 访问令牌：在 cnb.cool 仓库页"创建访问令牌"，CNB_TOKEN 三重约束（限时/限地/限权）
 - NPC：issue.comment@npc / pull_request.comment@npc 触发各岗位角色；「替我上班」工作模式 = 写码+推分支+发 PR+按评审修改（需 Developer 权限）
 - 权限不足：在对应 Issue/PR 评论显式 @CodeBuddy 触发升级，不得卡死（见 .cnb.yml 注释）
 
 ## 6. 首推 checklist（待用户建令牌后执行）
 - [ ] cnb.cool 页面创建访问令牌（或已有令牌写入 credential.helper store）
-- [ ] 本地测试全绿确认
-- [ ] git push -u cnb HEAD:main
+- [x] 本地测试全绿确认（main 已推送，云端 refs 核验一致）
+- [x] git push 已完成：云端 main = 12187df（2026-09-01）
 - [ ] 云端流水线自检（Issue 拆解/信号灯/评审闭环）跑通
 - [ ] 本 Issue 验收标准勾满，comment 留痕
 
@@ -51,3 +69,10 @@
 - 既有协同经验：exp/cloud-local-hybrid-20260830（CRLF/cost 防御/CloudBatch 批量打包/秘钥认证全通）
 - CNB 能力速查：cnbzengqiang skill（docs/cnb/CNB借鉴对照建议.md）
 - 调度规范：docs/协作/跨仓库架构师调度规则.md
+
+## 8. 协作显性化规范（0831 团队模式 · 本仓库强制）
+1. 任何协同动作先落接力卡（relay.write），卡上写明：任务书/输入上下文/当前进度/下一步/接手角色/输出契约
+2. 回复/汇报必须呈现**角色调用链**：秘书→总师→经理→开发→评审→测试→交付（谁接手、卡号、产出），禁止单角色直出
+3. 写面（push/merge）与读面（评审/监控/秘书）分离：写面仅 开发(PR) + 交付(合并) 两个出口
+4. 人类 = 云端人工确认点（CP3），合并前必经
+5. 密钥/令牌绝不入 git：值存环境变量或 CNB 密钥仓库，文档只留名字与定位

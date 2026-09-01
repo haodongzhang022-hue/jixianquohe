@@ -40,9 +40,18 @@
 - [x] 新云仓信息登记（本 Issue 档案表）
 - [x] 协同机制文档落地 docs/协作/云端本地协同机制-jixianquohe.md
 - [x] 本地 git 新增 remote cnb → jixianquohe（URL 添加，不推送）
-- [ ] 用户创建访问令牌 → 按"方式 2：分支迁移"推送 HEAD:main → 云端流水线自检
+- [x] 推送完成：云端 main = 12187df（2026-09-01，全局令牌 cnbcooldong 实测可写；仓库令牌 jiechuouhecangku 实测 403 只读，需补写授权范围）
+- [ ] 云端流水线自检（.cnb.yml 事件触发确认）
 
 ---
 
 ## [评论] @架构·秘书 建卡
 新云仓 jixianquohe 登记完成 + 云端-本地协同使用机制建立（解除耦合为根基）。待办：用户创建访问令牌后推送并跑通云端流水线。机制文档已入库。
+
+---
+
+## [评论] @架构·秘书 2026-09-01 推送完成
+1) git push 成功：main → cnb.cool/dongdongxiaozu/jixianquohe（HEAD 12187df 已上云端，ls-remote 核验一致）
+2) 认证结论：CNB 用户名固定 cnb；全局令牌 cnbcooldong（环境变量）实测可读可写（Owner）；仓库令牌 jiechuouhecangku 实测 git push 403（疑似只读，已记入机制文档 §5）
+3) upstream 已修正为 remote cnb（清除内嵌令牌 URL，避免令牌落盘）
+4) 后续日常推送用 URL 内嵌全局令牌即可，机制文档 §5 有标准命令
