@@ -60,7 +60,7 @@ git push "https://cnb:<开发令牌>@cnb.cool/dongdongxiaozu/jixianquohe" HEAD:f
 | 层级 | 令牌 | 平台范围 | 用途（最小权限） | 值存放 |
 |---|---|---|---|---|
 | 用户级 | cnbcooldong | 用户全部资源(Owner) | 最高保管：交付合并 + 权限管理基座；不注入普通角色 | 环境变量 |
-| 组织级 | cnbzuzhilingpai | 组织仓库/成员管理 | 权限管理 agent 审计/巡查专用，不入业务流水线 | 环境变量（需确认设置） |
+| 组织级 | cnbzuzhilingpai | 组织仓库/成员管理 | 权限管理 agent 审计/巡查专用，不入业务流水线 | 环境变量 cnbzuzhilingpai（已检出 2026-09-01） |
 | 仓库级 | jixianquohe2 | jixianquohe 仓库 PR 级写 | 开发 agent：推分支+发 PR（禁直推 main/禁合并） | 环境变量 |
 
 > 白名单规则：每个角色可读写自己职责内协作文档（留痕）；白名单外自动只读；越界由权限管理 agent 拦截（策略见 docs/权限/policy.json）。
