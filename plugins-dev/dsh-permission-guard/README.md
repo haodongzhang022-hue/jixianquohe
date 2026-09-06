@@ -21,3 +21,8 @@ DSH_CHECKOUT=<checkout> bash scripts/build.sh
 ## 说明
 - 本会话 dev_* 注入器工具未暴露（探测 devTools=[]），骨架按 @dsh-external/cnb-wake 同构手建
 - 注入需在已装 dsh-super-injector 的会话中执行 dev_inject_plugin
+## 状态（2026-09-03）
+- v0.2.0：`checkWritable`/glob 修正版/**目录通配、磁盘加载 `loadPolicyFromRepo`、审计 `recordAudit/readAudit`、注入钩子 `makeGuard`
+- 测试：7/7 全绿（策略单测 5 + E2E 14 用例矩阵 2），`npm test`（node --test test/*.cjs）
+- 策略源：docs/权限/policy.json（云端同读同守）
+- 待办：dev_inject_plugin 注入（需 dsh-super-injector 会话）、tool-guard 挂钩 write/edit
