@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "description": "权限管理agent：白名单文件夹守卫（policy.json 驱动，职责内可写/越界只读拦截）",
   "private": true,
+  "scripts": { "test": "node --test test/*.cjs" },
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
