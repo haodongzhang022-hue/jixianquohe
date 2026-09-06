@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-09-01",
+  "updated": "2026-09-03",
   "note": "角色×白名单策略草案，由权限管理agent维护，令牌值不入git",
   "roles": {
     "秘书": {
@@ -56,7 +56,7 @@
         "docs/权限/**",
         "docs/权限/policy.json"
       ],
-      "token_ref": "cnbzuzhilingpai(组织级审计，待环境变量)"
+      "token_ref": "cnbzuzhilingpai(组织级DeployKey只读审计，实测通过，环境变量User级)"
     }
   }
 }

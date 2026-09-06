@@ -65,6 +65,15 @@ git push "https://cnb:<开发令牌>@cnb.cool/dongdongxiaozu/jixianquohe" HEAD:f
 
 > 白名单规则：每个角色可读写自己职责内协作文档（留痕）；白名单外自动只读；越界由权限管理 agent 拦截（策略见 docs/权限/policy.json）。
 
+### 实测验证（2026-09-03，API + git 双层）
+| 令牌 | git 读取 | 仓库 access 字段 | API 验证 | 结论 |
+|---|---|---|---|---|
+| cnbcooldong（用户级） | 全组织仓 | Owner（张浩东） | /user/groups=Owner | 最高权限，仅交付/人类 |
+| cnbzuzhilingpai（组织级） | 全组织仓 ✅（jixianquohe 2 refs / fenbushijiaohu 73 refs） | **DeployKey**（部署令牌只读） | /{group}/-/members ✅ /{group}/{repo} ✅ | 组织级部署/审计视野：跨仓只读巡检、CI 拉取——**权限管理 agent 专用，不进入业务写面** |
+| jixianquohe2（仓库级） | 本仓 ✅ | PR 级写（设计） | — | 开发 agent：推分支+发 PR |
+
+> 平台五角色对照（docs.cnb.cool 角色权限）：负责人=全权(删除/转让)；管理员=管理设置/成员；开发者=推送/合并；助手/访客=只读。组织令牌定位=**部署令牌(DeployKey)形态**，天然只读——与「不高权限放开」原则一致。
+
 ## 5b. 权限与 NPC（借鉴 CNB 委托代理模型）
 - 访问令牌：在 cnb.cool 仓库页"创建访问令牌"，CNB_TOKEN 三重约束（限时/限地/限权）
 - NPC：issue.comment@npc / pull_request.comment@npc 触发各岗位角色；「替我上班」工作模式 = 写码+推分支+发 PR+按评审修改（需 Developer 权限）
