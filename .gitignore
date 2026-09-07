@@ -1,3 +1,12 @@
 
 .cloud-sync/
 .cnb-login*
+
+# 28 仓库全量镜像（每个 mirror 子目录都是独立 git 仓库，禁止嵌入工作区）
+mirror/
+# 注册表内部快照（cnb-repos.json 本体保留入库，快照与审计不入库）
+registry/.git-audit.json
+registry/.clone-*.json
+# CNB 命令产物
+.cnb-repos-listing.json
+.cnb-repos-index.json

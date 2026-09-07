@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "registry_version": "v1",
+    "updated_at": "2026-09-07T23:15:11.921Z"
+  },
+  "sessions": [
+    {
+      "session_id": "session-fc4e9f30-0644-4046-98f8-ee6b47de76ac",
+      "name": "本地控制面·28仓库协同总台（本会话）",
+      "role": "架构·秘书（控制面入口）",
+      "workspace": "E:/CNBcool",
+      "industry": "software",
+      "purpose": "28 仓库克隆/镜像管理 + 进度对齐 + 秘书分配 + relay 接力调度",
+      "responsible_repos": "全部 28（mirror 镜像 + registry 状态机）",
+      "created_at": "2026-09-07T23:15:11.921Z"
+    }
+  ]
+}
