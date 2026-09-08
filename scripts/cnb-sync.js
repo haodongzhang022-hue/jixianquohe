@@ -79,7 +79,7 @@ async function pullIssues(reg) {
       const prRows = {};
       for (const p of data) {
         const sk = 'PR#' + p.number + (p.title ? ':' + p.title : '');
-        prRows[sk] = (p.updated_at || '') + '|' + (p.state || '') + '|' + (p.target_branch || '') + '|' + (p.merge_status || '');
+        prRows[sk] = (p.updated_at || '') + '|' + (p.state || '') + '|' + (p.mergeable_state || '') + '|' + (p.blocked_on || '') + '|' + ((p.base && p.base.ref || '').replace('refs/heads/','')) + '|' + ((p.head && p.head.ref || '').replace('refs/heads/','')) + '|' + (p.comment_count ?? 0);
       }
       const prKey = r.name + ':pr';
       const oldPr = old[prKey] || {};
@@ -116,13 +116,15 @@ async function main() {
   console.log('[cnb-sync] 新 Release:', rel.length);
   const delta = await gitIncrementDiff(reg);
   console.log('[cnb-sync] git 增量仓库数:', delta.length);
+  const ci = await ciScan(reg);
+  console.log('[cnb-sync] CI 聚合: 绿=' + ci.green + ' 红=' + ci.red + ' 无=' + ci.none);
   // 回写 registry 同步时间
   const now = new Date().toISOString();
   for (const r of reg.repos) { r.state.last_sync = now; }
   fs.writeFileSync(REG, JSON.stringify(reg, null, 2));
   console.log('[cnb-sync] registry 已回填 last_sync=' + now);
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
-  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ts: now };
+  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, ts: now };
 }
 
 
@@ -232,6 +234,38 @@ function parseTrigger(issueSnap) {
     }
   }
   return hits;
+}
+
+
+// ===== v4: CI 状态聚合（构建流水线状态）=====
+const CI_STATE = path.join(STATE_DIR, 'ci-state.json');
+
+async function ciScan(reg) {
+  const out = {};
+  for (const r of reg.repos) {
+    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    try {
+      const raw = cnb(['build', 'get-build-logs', '--repo', repoPath, '--page-size', '3', '-v']);
+      const obj = JSON.parse(raw);
+      const data = obj && obj.data && obj.data.data ? obj.data.data : [];
+      const builds = data.map(b => ({
+        sn: b.sn || '', status: b.status || '', event: b.event || '',
+        sourceRef: b.sourceRef || '', targetRef: b.targetRef || '',
+        duration: Number(b.duration || 0), createTime: b.createTime || '',
+        url: b.buildLogUrl || '',
+        pipeOk: Number(b.pipelineSuccessCount || 0), pipeFail: Number(b.pipelineFailCount || 0),
+        title: (b.title || '').slice(0, 80),
+      }));
+      out[r.name] = { latest: builds[0] || null, builds: builds.slice(0, 2), updated_at: new Date().toISOString() };
+    } catch { out[r.name] = { latest: null, builds: [], updated_at: null } }
+  }
+  fs.writeFileSync(CI_STATE, JSON.stringify(out, null, 2));
+  // 汇总：构建红绿快照
+  const green = Object.entries(out).filter(([, v]) => v.latest && v.latest.status === 'success').length;
+  const red = Object.entries(out).filter(([, v]) => v.latest && v.latest.status !== 'success').length;
+  const none = Object.entries(out).filter(([, v]) => !v.latest).length;
+  console.log('[cnb-sync] CI: 绿=' + green + ' 红/其他=' + red + ' 无记录=' + none);
+  return { green, red, none };
 }
 
 const once = process.argv.includes('--once');
