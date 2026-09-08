@@ -12,3 +12,4 @@ registry/.clone-*.json
 .cnb-repos-index.json
 
 __pycache__/
+.board-*\n.api-err.txt\n

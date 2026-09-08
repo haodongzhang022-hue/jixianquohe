@@ -21,7 +21,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/zhuanyemishutuan",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 1,
@@ -46,7 +46,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hanghangchuzhuangyuan",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 4,
         "open_prs": 1,
@@ -71,7 +71,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/cangkutongyongzhichiku",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 1,
@@ -96,7 +96,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/zhishidiantiku",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -121,10 +121,10 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/dongjiagoushi",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
-        "open_issues": 16,
-        "open_prs": 0,
+        "open_issues": 17,
+        "open_prs": 1,
         "branch": "auto/architect-framework-7a13",
         "ahead": 0,
         "behind": 0,
@@ -146,7 +146,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/youxikaifaxilieagent",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -171,7 +171,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/shengxuezhidao",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 2,
         "open_prs": 1,
@@ -196,7 +196,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/jixianquohe",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -221,7 +221,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/youhuacangkugoujian",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -246,7 +246,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/dsh-OpenLiulan",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -271,7 +271,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/tongyongyuanjiagoshikuangjia",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -296,7 +296,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/kuahangyetongyongjiagoushituandui",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -321,7 +321,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/xinxichidu",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 21,
         "open_prs": 2,
@@ -346,7 +346,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/sousuozengqiang",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -374,7 +374,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/yutouzhuanyong",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 2,
         "open_prs": 0,
@@ -399,7 +399,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/fenbushijiaohu",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -424,7 +424,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/bendidsh",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -449,7 +449,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/chengjiedaima",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -474,7 +474,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/shikongxinxixuliejiucuo",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 1,
@@ -499,7 +499,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/orca-jiedan-dong",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -524,7 +524,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-xiao-ce",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 1,
         "open_prs": 0,
@@ -549,7 +549,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/yunduanjiaohu",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 12,
         "open_prs": 1,
@@ -574,7 +574,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/jichuyuansuyanshengxiaoshuo",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 7,
         "open_prs": 0,
@@ -599,7 +599,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huoqujiazhixinxi",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 5,
         "open_prs": 1,
@@ -624,7 +624,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-xiao-ma",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -649,7 +649,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-lao-yan",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -674,7 +674,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huashu-design",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
@@ -699,7 +699,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huarec",
-        "last_sync": "2026-09-08T10:19:29.678Z",
+        "last_sync": "2026-09-08T14:53:49.206Z",
         "last_fetch": null,
         "open_issues": 0,
         "open_prs": 0,
