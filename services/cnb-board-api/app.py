@@ -221,6 +221,70 @@ def deps() -> dict:
     return {"ok": True, "edges": d.get("edges", []), "groups": d.get("groups", {})}
 
 
+
+def _append_relay_card(task_brief: str, assignee_role: str = "架构·开发", industry: str = "software", priority: str = "P2", note_extra: str = "") -> dict:
+    """原子写接力卡（seq+1 → push → tmp+rename）。"""
+    rel = ROOT.parent / "dsh-home" / "data" / "relay-cards" / "relay-cards.json"
+    if not rel.exists():
+        rel = Path("E:/1shuju/dsh-home/data/relay-cards/relay-cards.json")
+    j = json.loads(rel.read_text(encoding="utf-8").lstrip("\ufeff"))
+    now = datetime.now(timezone.utc).isoformat()
+    seq = int(j.get("seq", 0)) + 1
+    gid = f"RL-{seq:06d}"
+    card = {
+        "gid": gid, "task_brief": task_brief, "input_context": {}, "current_progress": "看板派活：待接手",
+        "next_step": "按接力卡五要素补齐后执行", "assignee_role": assignee_role, "output_contract": {},
+        "industry": industry, "architect_type": "generic", "capabilities_required": [],
+        "priority": priority, "note": f"由 CNB 看板 FastAPI 派活创建{note_extra}",
+        "status": "open", "createdAt": now, "updatedAt": now,
+        "history": [{"at": now, "action": "create", "fields": ["全部"], "to": "open"}],
+    }
+    j.setdefault("cards", []).append(card)
+    j["seq"] = seq
+    tmp = str(rel) + ".tmp"
+    rel.parent.mkdir(parents=True, exist_ok=True)
+    rel.write_text(json.dumps(j, ensure_ascii=False, indent=2), encoding="utf-8")
+    rel.with_name(rel.name + ".tmp").write_text(json.dumps(j, ensure_ascii=False, indent=2), encoding="utf-8")
+    Path(tmp).unlink(missing_ok=True)
+    return {"ok": True, "gid": gid}
+
+
+from pydantic import BaseModel
+
+class DispatchBody(BaseModel):
+    repo: str
+    task: str
+    assignee_role: str = "架构·开发"
+    industry: str = "software"
+    priority: str = "P2"
+    force: bool = False
+
+
+@app.post("/api/dispatch")
+def dispatch(body: DispatchBody) -> Any:
+    """按就绪度派活：依赖未就绪 → 拒绝（force=True 可强制，卡 note 标注）。"""
+    board = _board()
+    repo = None
+    for c in board["categories"]:
+        for r in c["repos"]:
+            if r["name"] == body.repo:
+                repo = r
+                break
+    if repo is None:
+        raise HTTPException(404, f"仓库 {body.repo} 不存在")
+    if not repo["ready"] and not body.force:
+        return JSONResponse(status_code=422, content={
+            "ok": False, "error": "依赖未就绪，先解决依赖再派活（或加 force=true 强制）",
+            "blocked_by_deps": repo["blocked_by_deps"], "repo": repo["name"],
+        })
+    brief = f"[{body.repo}] {body.task}（看板派活）"
+    note_extra = "；⚠️ 未就绪强制派活" if (not repo["ready"] and body.force) else ""
+    result = _append_relay_card(brief, body.assignee_role, body.industry, body.priority, note_extra)
+    if result.get("ok"):
+        return JSONResponse(status_code=201, content={**result, "force": not repo["ready"] and body.force})
+    raise HTTPException(500, result.get("error", "写卡失败"))
+
+
 @app.get("/health")
 def health() -> dict:
     return {"ok": True, "service": "cnb-board-api", "time": datetime.now(timezone.utc).isoformat()}
