@@ -111,14 +111,127 @@ async function main() {
   const fails = fetchRes.filter(r => !r.ok);
   if (fails.length) console.log('[cnb-sync] fetch 失败:', fails.map(f => f.name + ':' + f.err.slice(0, 60)).join('; '));
   const ch = await pullIssues(reg);
-  console.log('[cnb-sync] issue 变更仓库数:', ch.length);
+  console.log('[cnb-sync] issue/PR 变更仓库数:', ch.length);
+  const rel = await releaseScan(reg);
+  console.log('[cnb-sync] 新 Release:', rel.length);
+  const delta = await gitIncrementDiff(reg);
+  console.log('[cnb-sync] git 增量仓库数:', delta.length);
   // 回写 registry 同步时间
   const now = new Date().toISOString();
   for (const r of reg.repos) { r.state.last_sync = now; }
   fs.writeFileSync(REG, JSON.stringify(reg, null, 2));
   console.log('[cnb-sync] registry 已回填 last_sync=' + now);
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
-  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, ts: now };
+  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ts: now };
+}
+
+
+// ===== v3: Release 巡检 + git 增量 + @local-sync 触发词 =====
+const REL_STATE = path.join(STATE_DIR, 'release-state.json');
+const DELIVERIES = 'E:/CNBcool/deliveries';
+
+async function releaseScan(reg) {
+  let known = {};
+  if (fs.existsSync(REL_STATE)) { try { known = JSON.parse(fs.readFileSync(REL_STATE, 'utf8').replace(/^\uFEFF/, '')); } catch {} }
+  const news = [];
+  const outgoing = {};
+  for (const r of reg.repos) {
+    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    try {
+      const raw = cnb(['releases', 'list-releases', '--repo', repoPath, '--page-size', '20', '-v']);
+      const obj = JSON.parse(raw);
+      const data = (obj && obj.data) || [];
+      const tags = data.map(d => ({ tag: d.tag_name || d.tag || '', name: d.name || '', body: (d.body || '').slice(0, 200), pr: d.prerelease || false })).filter(x => x.tag);
+      const prev = known[r.name] || [];
+      const prevTags = new Set(prev.map(t => t.tag));
+      for (const t of tags) {
+        if (!prevTags.has(t.tag)) {
+          news.push({ repo: r.name, tag: t.tag, name: t.name });
+          // 下载该 release 的附件
+          try {
+            const rr = cnb(['releases', 'get-release-by-tag', '--repo', repoPath, '--tag', t.tag, '-v']);
+            const rj = JSON.parse(rr);
+            const assets = (rj.data && (rj.data.assets || rj.data.attachments || [])) || [];
+            const downDir = path.join(DELIVERIES, r.name, t.tag);
+            fs.mkdirSync(downDir, { recursive: true });
+            const got = [];
+            for (const a of assets) {
+              const fn = a.name || a.filename || a.file_name || '';
+              if (!fn) continue;
+              try {
+                const fw = cnb(['releases', 'get-releases-asset', '--repo', repoPath, '--tag', t.tag, '--filename', fn, '-v']);
+                // 输出可能是 JSON 包 URL 或二进制；解析 location
+                let saved = path.join(downDir, fn.replace(/[^\w.\-]/g, '_'));
+                try {
+                  const fj = JSON.parse(fw);
+                  const loc = fj.data && (fj.data.url || fj.data.download_url || fj.data.location || fj.data.url_302 || '');
+                  if (loc) {
+                    const buf = await new Promise((res, rej) => {
+                      const http = require('node:http'), https = require('node:https');
+                      const mod = loc.startsWith('https') ? https : http;
+                      mod.get(loc, (resp) => { const chunks = []; resp.on('data', c => chunks.push(c)); resp.on('end', () => res(Buffer.concat(chunks))); }).on('error', rej);
+                    });
+                    if (buf.length > 0) { fs.writeFileSync(saved, buf); got.push(fn + '→' + saved); }
+                  }
+                } catch { if (!fs.existsSync(saved)) fs.writeFileSync(saved, fw); got.push(fn + '→' + saved); }
+              } catch { }
+            }
+            if (got.length) outgoing[r.name + '/' + t.tag] = got;
+          } catch { }
+        }
+      }
+      known[r.name] = tags;
+    } catch { }
+  }
+  fs.writeFileSync(REL_STATE, JSON.stringify(known, null, 2));
+  if (news.length) {
+    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' Release 巡检：发现 ' + news.length + ' 个新 Release\n');
+    for (const n of news) fs.appendFileSync(INBOX, '  - [' + n.repo + '] ' + n.tag + ' : ' + n.name + '\n');
+    for (const [k, v] of Object.entries(outgoing)) fs.appendFileSync(INBOX, '  - 附件落地: ' + k + ' → ' + v.join('; ') + '\n');
+  }
+  return news;
+}
+
+async function gitIncrementDiff(reg) {
+  const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  const rows = [];
+  for (const d of dirs) {
+    const dir = path.join(MIRROR, d);
+    if (!fs.existsSync(path.join(dir, '.git'))) continue;
+    try {
+      run('git', ['fetch', '--all', '--prune'], dir);
+      let up = '';
+      try { up = run('git', ['rev-parse', '--abbrev-ref', '@{u}'], dir).trim(); } catch { continue; }
+      if (!up) continue;
+      const local = run('git', ['rev-parse', 'HEAD'], dir).trim();
+      const remote = run('git', ['rev-parse', '@{u}'], dir).trim();
+      if (local !== remote) {
+        const files = run('git', ['diff', '--name-only', local + '..' + remote], dir).split(/\r?\n/).filter(Boolean);
+        const commits = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();
+        rows.push({ name: d, ahead_commits: commits, files: files.slice(0, 30), total_files: files.length });
+      }
+    } catch { }
+  }
+  if (rows.length) {
+    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量（云端领先本地）\n');
+    for (const row of rows) {
+      fs.appendFileSync(INBOX, '  - [' + row.name + '] 领先 ' + row.ahead_commits + ' 提交 / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
+    }
+  }
+  return rows;
+}
+
+// 解析 @local-sync 触发词（inbox 中最近评论）
+function parseTrigger(issueSnap) {
+  const hits = [];
+  for (const [key, rows] of Object.entries(issueSnap)) {
+    for (const [sk, v] of Object.entries(rows || {})) {
+      if (sk.includes('@local-sync')) hits.push({ key, v });
+    }
+  }
+  return hits;
 }
 
 const once = process.argv.includes('--once');

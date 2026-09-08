@@ -41,7 +41,7 @@
 | youhuacangkugoujian | 减少重复构建时间的专项仓库（构建优化） |
 | cangkutongyongzhichiku | 全局开发通用知识库：监督可视化/审核/批次构建测试/本地协同/跨仓调用/秘书团能力 |
 | huarec | 很强的录屏工具（产出可视化证据） |
-| sousuozengqiang | 强化搜索能力（搜到某些书/资料） |
+| sousuozengqiang | 强化搜索能力（搜到某些书/资料）— **dsh-OpenLiulan 的子能力分支**（2026-09-08 用户确认） |
 | zhishidiantiku | 知识点题库：按知识点锚点组织，分层组织（AI 评测/自测底座） |
 
 ### 1.4 NPC / 数字员工（企业组织形式的 agent 员工）
@@ -67,7 +67,7 @@
 |---|---|---|
 | sousuozengqiang | 强化搜到某些书的能力 | 已按自增强归档（搜索是本地控制面核心能力）；若仅为某业务检索，可降级普通项目 |
 
-> 注：sousuozengqiang 已在 §1.3 自增强列表（爬虫/检索策略是控制面公共能力，且仓库带 TypeScript 工具形态），保留待确认标记供用户复核。
+> 注：sousuozengqiang 已确认 = 自增强，归属 dsh-OpenLiulan（浏览器自动化）子能力分支，注册表已标 parent=dsh-OpenLiulan。
 
 ## 4. 分类后的使用规则
 1. **自增强仓库** → 挂接本地控制面：秘书分配 + relay 接力卡 + registry 状态机 + 同步守护全量覆盖（mirror 拉取、issue/PR 透传）
