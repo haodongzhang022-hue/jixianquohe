@@ -12,7 +12,10 @@
       "industry": "software",
       "purpose": "28 仓库克隆/镜像管理 + 进度对齐 + 秘书分配 + relay 接力调度",
       "responsible_repos": "全部 28（mirror 镜像 + registry 状态机）",
-      "created_at": "2026-09-07T23:15:11.921Z"
+      "created_at": "2026-09-07T23:15:11.921Z",
+      "secretary_conv_id": "SV-000001",
+      "enroll_token": "tok-xahqntymo6",
+      "enrolled_at": "2026-09-08T09:04:42.686Z"
     }
   ]
 }

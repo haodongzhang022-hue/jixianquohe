@@ -67,16 +67,37 @@ async function pullIssues(reg) {
       }
     } catch (e) { /* 某些仓库可能无 issues 权限，跳过 */ }
   }
+  // PR 状态拉取（v2.1）: 逐仓 open PR → 登记到 r.state.open_prs + PR 行入 snap[key].__pr__
+  for (const r of reg.repos) {
+    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    try {
+      const raw = cnb(['pulls', 'list-pulls', '--repo', repoPath, '--state', 'open', '--page-size', '50', '-v']);
+      const obj = JSON.parse(raw);
+      const data = (obj && obj.data) || [];
+      r.state.open_prs = data.length;
+      if (!snap[r.name]) snap[r.name] = {};
+      const prRows = {};
+      for (const p of data) {
+        const sk = 'PR#' + p.number + (p.title ? ':' + p.title : '');
+        prRows[sk] = (p.updated_at || '') + '|' + (p.state || '') + '|' + (p.target_branch || '') + '|' + (p.merge_status || '');
+      }
+      const prKey = r.name + ':pr';
+      const oldPr = old[prKey] || {};
+      const diffs = Object.keys(prRows).filter(k => !(k in oldPr) || oldPr[k] !== prRows[k]);
+      if (diffs.length) changes.push({ repo: r.name + ' PR', opened_changed: diffs, closed: [] });
+      snap[r.name + ':pr'] = prRows;
+    } catch (e) { /* PR 权限或空仓跳过 */ }
+  }
   const changedCount = changes.length;
   if (changes.length) {
     fs.mkdirSync(STATE_DIR, { recursive: true });
     const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
-    fs.appendFileSync(INBOX, '\n## ' + stamp + ' 云端 Issue 变更（' + changedCount + ' 仓库）\n');
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' 云端 Issue/PR 变更（' + changedCount + ' 仓库）\n');
     for (const c of changes) {
       fs.appendFileSync(INBOX, '  - [' + c.repo + '] 新增/变化: ' + (c.opened_changed.join(', ') || '-') + '；关闭: ' + (c.closed.join(', ') || '-') + '\n');
     }
   } else {
-    fs.appendFileSync(INBOX, '\n## ' + new Date().toLocaleString('zh-CN', { hour12: false }) + ' 巡检：无 Issue 变化\n');
+    fs.appendFileSync(INBOX, '\n## ' + new Date().toLocaleString('zh-CN', { hour12: false }) + ' 巡检：无 Issue/PR 变化\n');
   }
   fs.writeFileSync(ISSUE_STATE, JSON.stringify(snap, null, 2));
   return changes;
