@@ -1,68 +1,89 @@
 {
   "meta": {
-    "note": "初始依赖图谱（确凿关系）。跨仓开发顺序依据：先把被依赖仓稳定，再开发依赖仓。",
-    "updated_at": "2026-09-08T10:40:43.826Z"
+    "note": "依赖图谱 v2（2026-09-08 扫描修订）：边均带证据来源（README 提及/结构引用）。跨仓开发顺序依据：先把被依赖仓稳定，再开发依赖仓。",
+    "updated_at": "2026-09-08T11:30:07.684Z",
+    "scan_basis": "README 全文跨仓名提及扫描 + 结构阅读（heng 8 处证据）"
   },
   "edges": [
     {
-      "from": "sousuozengqiang",
-      "to": "dsh-OpenLiulan",
-      "reason": "子能力分支（用户确认 2026-09-08）"
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "zhuanyemishutuan",
+      "reason": "README 协同生态表：秘书团被整合"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "xinxichidu",
+      "reason": "README 协同生态表：信息池被整合"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "hanghangchuzhuangyuan",
+      "reason": "README 定位：整合行行出状元行业划分"
     },
     {
       "from": "kuahangyetongyongjiagoushituandui",
       "to": "tongyongyuanjiagoshikuangjia",
-      "reason": "整合元架构师框架"
+      "reason": "超级模式整合元架构师框架"
     },
     {
-      "from": "kuahangyetongyongjiagoushituandui",
-      "to": "zhuanyemishutuan",
-      "reason": "整合秘书团能力"
-    },
-    {
-      "from": "kuahangyetongyongjiagoushituandui",
+      "from": "tongyongyuanjiagoshikuangjia",
       "to": "hanghangchuzhuangyuan",
-      "reason": "整合行行出状元行业划分"
+      "reason": "元架构师框架整合行业划分（README）"
     },
     {
-      "from": "kuahangyetongyongjiagoushituandui",
+      "from": "tongyongyuanjiagoshikuangjia",
+      "to": "zhuanyemishutuan",
+      "reason": "扩展秘书体系（README）"
+    },
+    {
+      "from": "hanghangchuzhuangyuan",
       "to": "dongjiagoushi",
-      "reason": "整合架构师"
+      "reason": "README×9 处提及：借鉴架构师团队评审/路由编排"
     },
     {
-      "from": "tongyongyuanjiagoshikuangjia",
-      "to": "hanghangchuzhuangyuan",
-      "reason": "元架构师框架整合行业划分"
+      "from": "hanghangchuzhuangyuan",
+      "to": "youxikaifaxilieagent",
+      "reason": "README：已同步自动评审闭环机制（参考自 dongjiagoushi/youxikaifaxilieagent）"
     },
     {
-      "from": "tongyongyuanjiagoshikuangjia",
-      "to": "zhuanyemishutuan",
-      "reason": "扩展秘书体系"
-    },
-    {
-      "from": "jixianquohe",
-      "to": "cangkutongyongzhichiku",
-      "reason": "通用能力库基线继承（门禁/批量测试）"
-    },
-    {
-      "from": "fenbushijiaohu",
-      "to": "jixianquohe",
-      "reason": "解耦架构落地于分布式交互"
+      "from": "youxikaifaxilieagent",
+      "to": "dongjiagoushi",
+      "reason": "README：借鉴 dongjiagoushi 架构体系改进"
     },
     {
       "from": "chengjiedaima",
-      "to": "yunduanjiaohu",
-      "reason": "承接任务→云端处理桥"
+      "to": "dongjiagoushi",
+      "reason": "README×7 提及：架构师 Agent 框架承接（同源 231 行 README）"
     },
     {
-      "from": "dsh-OpenLiulan",
-      "to": "bendidsh",
-      "reason": "浏览器自动化作为 DSH 本地插件"
+      "from": "xinxichidu",
+      "to": "dongjiagoushi",
+      "reason": "README：云上 NPC @dongjiagoushi=架构·总师"
+    },
+    {
+      "from": "jixianquohe",
+      "to": "fenbushijiaohu",
+      "reason": "jixianquohe 为 fenbushijiaohu 解除耦合架构（README 引用）"
+    },
+    {
+      "from": "yunduanjiaohu",
+      "to": "jixianquohe",
+      "reason": "本地⇄云端协议仓库，接收本地请求处理（协议层面依赖既有协同架构）"
+    },
+    {
+      "from": "bendidsh",
+      "to": "cangkutongyongzhichiku",
+      "reason": "bendidsh 发布拆分层含协作插件链，通用能力库为基线"
+    },
+    {
+      "from": "sousuozengqiang",
+      "to": "dsh-OpenLiulan",
+      "reason": "用户确认：OpenLiulan 的子能力分支（2026-09-08）"
     },
     {
       "from": "hua-xiao-ce",
       "to": "zhuanyemishutuan",
-      "reason": "产品 NPC 依赖秘书拆解能力"
+      "reason": "产品 NPC 依赖秘书拆解/路由能力"
     }
   ],
   "groups": {
@@ -70,7 +91,6 @@
       "fenbushijiaohu",
       "jixianquohe",
       "yunduanjiaohu",
-      "chengjiedaima",
       "bendidsh"
     ],
     "agent/秘书体系": [
@@ -79,11 +99,8 @@
       "tongyongyuanjiagoshikuangjia",
       "kuahangyetongyongjiagoushituandui",
       "dongjiagoushi",
-      "youxikaifaxilieagent",
-      "hua-xiao-ce",
-      "hua-xiao-ma",
-      "hua-lao-yan",
-      "huashu-design"
+      "chengjiedaima",
+      "youxikaifaxilieagent"
     ],
     "工具链": [
       "dsh-OpenLiulan",
@@ -91,7 +108,13 @@
       "huarec",
       "youhuacangkugoujian",
       "cangkutongyongzhichiku",
-      "zhishidiantiku",
+      "zhishidiantiku"
+    ],
+    "NPC 员工": [
+      "hua-xiao-ce",
+      "hua-xiao-ma",
+      "hua-lao-yan",
+      "huashu-design",
       "orca-jiedan-dong"
     ],
     "业务项目": [
