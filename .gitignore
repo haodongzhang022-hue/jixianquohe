@@ -10,3 +10,5 @@ registry/.clone-*.json
 # CNB 命令产物
 .cnb-repos-listing.json
 .cnb-repos-index.json
+
+__pycache__/
