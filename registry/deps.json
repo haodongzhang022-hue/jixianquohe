@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "note": "初始依赖图谱（确凿关系）。跨仓开发顺序依据：先把被依赖仓稳定，再开发依赖仓。",
+    "updated_at": "2026-09-08T10:40:43.826Z"
+  },
+  "edges": [
+    {
+      "from": "sousuozengqiang",
+      "to": "dsh-OpenLiulan",
+      "reason": "子能力分支（用户确认 2026-09-08）"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "tongyongyuanjiagoshikuangjia",
+      "reason": "整合元架构师框架"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "zhuanyemishutuan",
+      "reason": "整合秘书团能力"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "hanghangchuzhuangyuan",
+      "reason": "整合行行出状元行业划分"
+    },
+    {
+      "from": "kuahangyetongyongjiagoushituandui",
+      "to": "dongjiagoushi",
+      "reason": "整合架构师"
+    },
+    {
+      "from": "tongyongyuanjiagoshikuangjia",
+      "to": "hanghangchuzhuangyuan",
+      "reason": "元架构师框架整合行业划分"
+    },
+    {
+      "from": "tongyongyuanjiagoshikuangjia",
+      "to": "zhuanyemishutuan",
+      "reason": "扩展秘书体系"
+    },
+    {
+      "from": "jixianquohe",
+      "to": "cangkutongyongzhichiku",
+      "reason": "通用能力库基线继承（门禁/批量测试）"
+    },
+    {
+      "from": "fenbushijiaohu",
+      "to": "jixianquohe",
+      "reason": "解耦架构落地于分布式交互"
+    },
+    {
+      "from": "chengjiedaima",
+      "to": "yunduanjiaohu",
+      "reason": "承接任务→云端处理桥"
+    },
+    {
+      "from": "dsh-OpenLiulan",
+      "to": "bendidsh",
+      "reason": "浏览器自动化作为 DSH 本地插件"
+    },
+    {
+      "from": "hua-xiao-ce",
+      "to": "zhuanyemishutuan",
+      "reason": "产品 NPC 依赖秘书拆解能力"
+    }
+  ],
+  "groups": {
+    "协同底座": [
+      "fenbushijiaohu",
+      "jixianquohe",
+      "yunduanjiaohu",
+      "chengjiedaima",
+      "bendidsh"
+    ],
+    "agent/秘书体系": [
+      "zhuanyemishutuan",
+      "hanghangchuzhuangyuan",
+      "tongyongyuanjiagoshikuangjia",
+      "kuahangyetongyongjiagoushituandui",
+      "dongjiagoushi",
+      "youxikaifaxilieagent",
+      "hua-xiao-ce",
+      "hua-xiao-ma",
+      "hua-lao-yan",
+      "huashu-design"
+    ],
+    "工具链": [
+      "dsh-OpenLiulan",
+      "sousuozengqiang",
+      "huarec",
+      "youhuacangkugoujian",
+      "cangkutongyongzhichiku",
+      "zhishidiantiku",
+      "orca-jiedan-dong"
+    ],
+    "业务项目": [
+      "shengxuezhidao",
+      "xinxichidu",
+      "shikongxinxixuliejiucuo",
+      "jichuyuansuyanshengxiaoshuo",
+      "huoqujiazhixinxi",
+      "yutouzhuanyong"
+    ]
+  }
+}
