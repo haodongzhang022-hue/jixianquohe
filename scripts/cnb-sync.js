@@ -103,6 +103,33 @@ async function pullIssues(reg) {
   return changes;
 }
 
+// ===== v6: 本地评审结论回传（评审本地化 · 2026-10-09）=====
+// 评审/跑测已下沉本地（local-agent/review/），云端只留 token 类。
+// 本地跑出的结论经此回传云端 PR/Issue 评论留痕 —— 链路不断。
+// 说明：复用本守护既有 tick（不新增轮询进程），无待发件时开销为一次目录读。
+const REVIEW_DIR = 'E:/CNBcool/local-agent/review';
+const REVIEW_PENDING = 'E:/CNBcool/.review-outbox/pending';
+
+function drainReviewPending() {
+  if (!fs.existsSync(REVIEW_PENDING)) return { drained: 0, skipped: 'no pending dir' };
+  let names = [];
+  try { names = fs.readdirSync(REVIEW_PENDING).filter(n => n.endsWith('.json')); }
+  catch (e) { return { drained: 0, skipped: 'read failed: ' + e.message }; }
+  if (!names.length) return { drained: 0, posted: 0 };
+
+  // 调 python 回传器（保持单一实现：回传逻辑只在 review_relay.py 里）
+  try {
+    const out = execFileSync('python',
+      [path.join(REVIEW_DIR, 'local_review.py'), 'drain-pending'],
+      { encoding: 'utf8', cwd: 'E:/CNBcool', timeout: 60000 });
+    const posted = (out.match(/"ok":\s*true/g) || []).length;
+    return { drained: names.length, posted, detail: out.trim().slice(0, 300) };
+  } catch (e) {
+    // 回传失败不阻断主同步（留痕待下次）
+    return { drained: names.length, posted: 0, err: String(e.message || e).slice(0, 200) };
+  }
+}
+
 async function main() {
   const reg = loadReg();
   const fetchRes = await gitFetchAll(reg);
@@ -118,13 +145,19 @@ async function main() {
   console.log('[cnb-sync] git 增量仓库数:', delta.length);
   const ci = await ciScan(reg);
   console.log('[cnb-sync] CI 聚合: 绿=' + ci.green + ' 红=' + ci.red + ' 无=' + ci.none);
+  // 本地评审结论回传（评审本地化：链路不断的最后一跳）
+  const rev = drainReviewPending();
+  if (rev.drained) {
+    console.log('[cnb-sync] 本地评审回传: 待发=' + rev.drained + ' 成功=' + (rev.posted || 0)
+      + (rev.err ? ' 错误=' + rev.err : ''));
+  }
   // 回写 registry 同步时间
   const now = new Date().toISOString();
   for (const r of reg.repos) { r.state.last_sync = now; }
   fs.writeFileSync(REG, JSON.stringify(reg, null, 2));
   console.log('[cnb-sync] registry 已回填 last_sync=' + now);
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
-  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, ts: now };
+  return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, reviewRelay: rev, ts: now };
 }
 
 
@@ -196,33 +229,52 @@ async function releaseScan(reg) {
 }
 
 async function gitIncrementDiff(reg) {
+  // v5(arena-0921): 不再用 '@{u}'（无 upstream 仓库会抛 fatal 并被外层 catch 吞掉，
+  // 导致增量恒定失真）。改为显式解析 'origin/<当前分支>'，并统计双向领先/落后。
   const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
   const rows = [];
   for (const d of dirs) {
     const dir = path.join(MIRROR, d);
     if (!fs.existsSync(path.join(dir, '.git'))) continue;
+    let branch = '', local = '', remote = '', ahead = '0', behind = '0', files = [];
     try {
       run('git', ['fetch', '--all', '--prune'], dir);
-      let up = '';
-      try { up = run('git', ['rev-parse', '--abbrev-ref', '@{u}'], dir).trim(); } catch { continue; }
-      if (!up) continue;
-      const local = run('git', ['rev-parse', 'HEAD'], dir).trim();
-      const remote = run('git', ['rev-parse', '@{u}'], dir).trim();
-      if (local !== remote) {
-        const files = run('git', ['diff', '--name-only', local + '..' + remote], dir).split(/\r?\n/).filter(Boolean);
-        const commits = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();
-        rows.push({ name: d, ahead_commits: commits, files: files.slice(0, 30), total_files: files.length });
-      }
-    } catch { }
-  }
-  if (rows.length) {
-    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
-    fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量（云端领先本地）\n');
-    for (const row of rows) {
-      fs.appendFileSync(INBOX, '  - [' + row.name + '] 领先 ' + row.ahead_commits + ' 提交 / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
+      branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim();
+      local = run('git', ['rev-parse', 'HEAD'], dir).trim();
+      // 显式远端引用：优先 origin/<branch>，回退 origin/main / origin/master
+      let remoteRef = 'origin/' + branch;
+      let ok = true;
+      try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { ok = false; }
+      if (!ok) { remoteRef = 'origin/main'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remoteRef = 'origin/master'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remote = ''; } } }
+      if (!remote || local === remote) continue;
+      ahead = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();
+      behind = run('git', ['rev-list', '--count', remote + '..' + local], dir).trim();
+      files = run('git', ['diff', '--name-only', local + '..' + remote], dir).split(/\r?\n/).filter(Boolean);
+      rows.push({
+        name: d, branch, remote_ref: remoteRef,
+        ahead_commits: Number(ahead || 0), behind_commits: Number(behind || 0),
+        direction: Number(behind || 0) === 0 ? 'cloud_ahead' : (Number(ahead || 0) === 0 ? 'local_ahead' : 'diverged'),
+        files: files.slice(0, 30), total_files: files.length
+      });
+    } catch (e) {
+      rows.push({ name: d, branch, error: String(e.message || e).slice(0, 120) });
     }
   }
-  return rows;
+  const real = rows.filter(r => !r.error);
+  if (real.length) {
+    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量（云端 vs 本地）\n');
+    for (const row of real) {
+      fs.appendFileSync(INBOX, '  - [' + row.name + '] ' + row.branch + ' vs ' + row.remote_ref + ': 领先' + row.ahead_commits + '/落后' + row.behind_commits + ' (' + row.direction + ') / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
+    }
+  }
+  const errs = rows.filter(r => r.error);
+  if (errs.length) {
+    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量异常（' + errs.length + ' 仓库）\n');
+    for (const e2 of errs) fs.appendFileSync(INBOX, '  - [' + e2.name + '] ' + e2.error + '\n');
+  }
+  return real;
 }
 
 // 解析 @local-sync 触发词（inbox 中最近评论）
@@ -271,5 +323,25 @@ async function ciScan(reg) {
 const once = process.argv.includes('--once');
 const ia = process.argv.indexOf('--interval');
 const iv = ia > 0 ? (parseInt(process.argv[ia + 1], 10) || 180) : 180;
+
+// ===== v5: daemon 单实例锁（2026-09-10，防止重复实例堆积空耗 CPU）=====
+// 仅锁 --interval 守护模式；--once 手动单次运行不受限
+const LOCK = path.join(STATE_DIR, 'cnb-sync.lock');
+function pidAlive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+function acquireLock() {
+  try {
+    if (fs.existsSync(LOCK)) {
+      const old = parseInt(fs.readFileSync(LOCK, 'utf8').trim(), 10);
+      if (old && old !== process.pid && pidAlive(old)) {
+        console.error('[cnb-sync] 已有 daemon 实例运行 (PID ' + old + ')，本次退出');
+        process.exit(0);
+      }
+    }
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    fs.writeFileSync(LOCK, String(process.pid));
+  } catch (e) { console.error('[cnb-sync] 单实例锁失败:', e.message); process.exit(1); }
+}
+process.on('exit', () => { try { if (fs.readFileSync(LOCK, 'utf8').trim() === String(process.pid)) fs.unlinkSync(LOCK); } catch {} });
+
 if (once) { main().then(r => console.log('[cnb-sync] done:', JSON.stringify(r))).catch(e => console.error('[cnb-sync] ERR:', e.message)); }
-else { main().catch(e => console.error('[cnb-sync] ERR:', e.message)); setInterval(() => main().catch(e => console.error('[cnb-sync] ERR:', e.message)), iv * 1000); }
+else { acquireLock(); main().catch(e => console.error('[cnb-sync] ERR:', e.message)); setInterval(() => main().catch(e => console.error('[cnb-sync] ERR:', e.message)), iv * 1000); }
