@@ -86,43 +86,35 @@ $:
         # 原先此处直接在云端跑 5 个 packages 测试 + bug-bench（纯 CPU 逻辑，
         # 按核计费），现已下沉本地执行器 local-agent/review/。云端只保留
         # 「下发任务 + 收结论留痕」，以及随后的 LLM 代码审查（token 类，本就该在云端）。
-        - name: 下发本地评审任务卡（评审/跑测下沉本地，云端零 CPU）
+        - name: 下发本地评审任务卡（网关按登记表动态生成）
+          # 解耦点：任务卡内容由评审网关依据 local-agent/review_gateway/registry.json
+          # 生成 —— 增删/替换评审机制只需改登记表，不必再动本文件。
+          # 云端镜像若无 python，回退最小静态卡；本 stage 绝不让流水线失败。
+          # （刻意不使用 shell 变量，避免与平台变量展开冲突。）
           script: |
             mkdir -p .review-outbox
-            cat > .review-outbox/task.md <<'EOF'
-            # 本地评审任务卡（由云端 PR 事件下发）
-
-            > 评审面已下沉本地：纯 CPU 的评审/跑测不再占用云端核时。
-            > 本卡由本地执行器消费，结论回传本 PR 评论。
-
-            - 事件: pull_request
-            - 仓库: fenbushijiaohu
-            - 基线: origin/main
-            - 目标: 拉取增量 → 只跑增量代码 → 回传评审结论
-
-            ## 本地执行（本地侧，零云端 CPU）
-
-            ```bash
-            cd E:/CNBcool
-            # 1) 看评审计划（跑什么、为什么）
-            python local-agent/review/local_review.py plan --base origin/main --head HEAD
-            # 2) 执行评审（跑增量 + 出结论 JSON）
-            python local-agent/review/local_review.py review --base origin/main --head HEAD \
-              --json .review-outbox/result.json
-            # 3) 产出可回传评论体（同步回本 PR 评论）
-            python local-agent/review/local_review.py comment --base origin/main --head HEAD
-            ```
-
-            ## 判定口径（fail-closed）
-
-            - 只跑增量：`legacy`（已跑过）默认不重复；无增量 → 计划 0，不兜底补跑；
-            - 权责一致：报告的「本轮实跑 N」= 真实解析出的执行数，禁止用计划数冒充；
-            - 基线不可解析 → 保守降级全量重跑并标 `blocked`，**绝不假绿**。
-
-            ## 回传
-
-            结论经 cnb-sync 回传本 PR 评论留痕，评审链路不断。
-            EOF
+            if command -v python3 >/dev/null 2>&1; then
+              python3 local-agent/review_gateway/cli.py taskcard \
+                --event pull_request --base origin/main \
+                > .review-outbox/task.md 2>.review-outbox/task.err || true
+            elif command -v python >/dev/null 2>&1; then
+              python local-agent/review_gateway/cli.py taskcard \
+                --event pull_request --base origin/main \
+                > .review-outbox/task.md 2>.review-outbox/task.err || true
+            fi
+            if [ ! -s .review-outbox/task.md ]; then
+              echo "== 云端无 python，网关未生成任务卡，回退最小卡 =="
+              printf '%s\n' \
+                '# 本地评审任务卡（云端回退卡）' \
+                '' \
+                '评审面已下沉本地：纯 CPU 的评审/跑测不再占用云端核时；' \
+                'token 类（LLM）评审按分工保留云端。本地执行：' \
+                '  cd E:/CNBcool' \
+                '  python local-agent/review_gateway/cli.py taskcard --event pull_request --base origin/main' \
+                '  python local-agent/review_gateway/cli.py run --event pull_request --base origin/main --head HEAD' \
+                '  python local-agent/review_gateway/cli.py relay --event pull_request --base origin/main' \
+                > .review-outbox/task.md
+            fi
             echo "== 本地评审任务卡已下发 =="
             cat .review-outbox/task.md
             echo

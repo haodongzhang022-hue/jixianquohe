@@ -1,0 +1,102 @@
+{
+  "version": "v1.0",
+  "_comment": "评审机制登记表。加机制 = 放一个壳文件 shells/<shell>.py + 加一条 mechanisms 项；下线 = enabled:false。网关/路由/中间件都不用改。",
+  "mechanisms": {
+    "local-test": {
+      "shell": "local_test",
+      "kind": "gate",
+      "cost_class": "local",
+      "enabled": true,
+      "origin": "jixianquohe:local-agent/review",
+      "description": "本地增量跑测：只跑受影响测试面，纯 CPU，零云端核时",
+      "emits": ["approved", "rejected", "blocked", "no-op"],
+      "handoff": null
+    },
+    "cloud-npc": {
+      "shell": "cloud_npc",
+      "kind": "handoff",
+      "cost_class": "cloud-token",
+      "enabled": true,
+      "origin": "jixianquohe:.cnb.yml (npc:go)",
+      "description": "云端 LLM 代码审查（token 类，按分工保留云端，本地只登记交接）",
+      "emits": [],
+      "handoff": "cloud"
+    },
+    "dongjiagoushi-review": {
+      "shell": "dongjiagoushi_review",
+      "kind": "judge",
+      "cost_class": "local-judge",
+      "enabled": true,
+      "origin": "dongjiagoushi:local-agent/roles/reviewer.py",
+      "description": "双轴评审（Standards × Spec）→ 规范处置标签 merge/proceed/fix_bug/research/human/consult/vote。判断类机制，确定性、无 LLM 往返。",
+      "requires": [
+        "context.axes.standards_axis",
+        "context.axes.spec_axis"
+      ],
+      "emits": [
+        "merge",
+        "proceed",
+        "fix_bug",
+        "research",
+        "human",
+        "consult",
+        "vote"
+      ],
+      "handoff": null
+    }
+  },
+  "routes": [
+    {
+      "id": "pr-local-gate",
+      "events": ["pull_request"],
+      "match": {
+        "changed_any": [
+          "packages/**",
+          "bug-bench/**",
+          "local-agent/**",
+          "scripts/**",
+          ".cnb.yml"
+        ]
+      },
+      "mechanisms": ["local-test"],
+      "reason": "PR 有代码/配置变更 → 本地增量跑测（评审面下沉，云端零 CPU）"
+    },
+    {
+      "id": "pr-cloud-llm",
+      "events": ["pull_request"],
+      "match": { "always": true },
+      "mechanisms": ["cloud-npc"],
+      "reason": "PR 一律保留云端 LLM 代码审查（token 类，本就该在云端）"
+    },
+    {
+      "id": "push-local-gate",
+      "events": ["push"],
+      "match": {
+        "changed_any": ["packages/**", "bug-bench/**"]
+      },
+      "mechanisms": ["local-test"],
+      "reason": "push 含代码变更 → 本地增量跑测"
+    },
+    {
+      "id": "manual-local-gate",
+      "events": ["manual"],
+      "match": { "always": true },
+      "mechanisms": ["local-test"],
+      "reason": "人工触发 → 跑本地门禁"
+    },
+    {
+      "id": "pr-dual-axis-review",
+      "events": ["pull_request"],
+      "match": { "always": true },
+      "mechanisms": ["dongjiagoushi-review"],
+      "reason": "PR 双轴评审（机制在 dongjiagoushi 仓，本仓只放薄壳）；需上游给出双轴结论，未给出则跳过——网关不代造评审判断"
+    },
+    {
+      "id": "manual-dual-axis",
+      "events": ["manual"],
+      "match": { "always": true },
+      "mechanisms": ["dongjiagoushi-review"],
+      "reason": "人工触发双轴评审（须带 context.axes）"
+    }
+  ]
+}

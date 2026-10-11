@@ -12,4 +12,8 @@ registry/.clone-*.json
 .cnb-repos-index.json
 
 __pycache__/
-.board-*\n.api-err.txt\n
+.board-*
+.api-err.txt
+
+# 评审网关/回传的运行时产物（任务卡、回传结论、网关留痕）
+.review-outbox/

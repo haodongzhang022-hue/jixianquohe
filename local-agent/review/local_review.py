@@ -49,31 +49,42 @@ CRITICAL_FACES = (
 # ============================================================
 # 每条 = 一个可本地执行的测试面。key 为稳定标识，供报告与回传引用。
 # kind: "node" = node --test；"pytest" = python -m pytest；"script" = 脚本直跑
+# 2026-10-11 对齐 origin/main：上游新增 packages/app 与多份测试文件
+# （core: mesh/net/signaling；compute: governance；content: m4b）。
+# 逐个点名单文件会**静默漏测**新增面，故 cmd 改用 glob `test/*.test.js`，
+# 由 node --test 自行展开全部测试文件 —— 上游再加测试文件无需改本表。
+# 注意：Node 22 的 --test **不接受裸目录**（`node --test test/` 会当模块解析，
+# 报 MODULE_NOT_FOUND），必须给 glob 模式（引号内由 node 自行展开）。
 LOCAL_TEST_TARGETS = {
     "core": {
         "pkg": "packages/core", "kind": "node",
-        "cmd": ["node", "--test", "test/core.test.js"],
+        "cmd": ["node", "--test", "test/*.test.js"],
         "covers": ["packages/core/"],
     },
     "net-policy": {
         "pkg": "packages/net-policy", "kind": "node",
-        "cmd": ["node", "--test", "test/net-policy.test.js"],
+        "cmd": ["node", "--test", "test/*.test.js"],
         "covers": ["packages/net-policy/"],
     },
     "relay-mesh": {
         "pkg": "packages/relay-mesh", "kind": "node",
-        "cmd": ["node", "--test", "test/relay-mesh.test.js"],
+        "cmd": ["node", "--test", "test/*.test.js"],
         "covers": ["packages/relay-mesh/"],
     },
     "compute": {
         "pkg": "packages/compute", "kind": "node",
-        "cmd": ["node", "--test", "test/compute.test.js"],
+        "cmd": ["node", "--test", "test/*.test.js"],
         "covers": ["packages/compute/"],
     },
     "content": {
         "pkg": "packages/content", "kind": "node",
-        "cmd": ["node", "--test", "test/content.test.js"],
+        "cmd": ["node", "--test", "test/*.test.js"],
         "covers": ["packages/content/"],
+    },
+    "app": {
+        "pkg": "packages/app", "kind": "node",
+        "cmd": ["node", "--test", "test/*.test.js"],
+        "covers": ["packages/app/"],
     },
     "bug-bench": {
         "pkg": ".", "kind": "node",
@@ -110,13 +121,26 @@ def _run_checked(cmd, cwd, timeout=60):
     return proc.stdout
 
 
+def _split_z(out):
+    """切分 `git -z` 的 NUL 分隔输出。
+
+    为什么不用 splitlines()：git 默认 core.quotepath=true，会把非 ASCII 路径
+    转义成 `"docs/01-\\350\\260\\203.md"`（带引号 + 八进制），glob 一律匹配不上
+    → 中文名文件对增量选择**完全隐形** = 假绿。实测本仓 `git diff --name-only
+    1497cc7 HEAD` 的 155 个路径里有 38 个中招。
+    `-z` 输出原始字节、不转义不加引号，是唯一稳妥的读法。
+    """
+    return [p for p in out.split("\0") if p]
+
+
 def changed_files(base, head, cwd):
     """base→head 的变更文件清单（含新增/修改/删除）。
 
     base 不可解析时抛 BaselineError（绝不静默返回空表）。
+    用 `-z` 取原始路径（见 _split_z）。
     """
-    out = _run_checked(["git", "diff", "--name-only", base, head], cwd)
-    return [f.strip() for f in out.splitlines() if f.strip()]
+    out = _run_checked(["git", "diff", "--name-only", "-z", base, head], cwd)
+    return _split_z(out)
 
 
 def classify_changes(files, base, head, cwd):
@@ -128,8 +152,8 @@ def classify_changes(files, base, head, cwd):
       由调用方从全量清单里扣除）
     """
     added_out = _run_checked(
-        ["git", "diff", "--name-only", "--diff-filter=A", base, head], cwd)
-    added = {f.strip() for f in added_out.splitlines() if f.strip()}
+        ["git", "diff", "--name-only", "-z", "--diff-filter=A", base, head], cwd)
+    added = set(_split_z(added_out))
     added &= set(files)
     dissolved = [f for f in files if f not in added]
     return sorted(added), dissolved
