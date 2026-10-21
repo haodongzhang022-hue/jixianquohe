@@ -218,8 +218,8 @@ class ReviewRelay(object):
     def _cnb(self, args, timeout=CNB_TIMEOUT):
         """调 cnb CLI。返回 (ok, detail)；不抛异常。
 
-        单次超时 15s（CNB_TIMEOUT）：cnb-sync 的子进程预算是 60s，一次 drain
-        最多 3 次调用，60s×3 必然超预算 → 3×15s=45s。返回值里注明本次预算。
+        单次超时 = CNB_TIMEOUT（10s）：cnb-sync 的子进程预算是 60s，一次 drain
+        最多 3 次调用 → 3×10s=30s < 整轮预算 40s < 60s。返回值里注明本次预算。
         判定逻辑抽成纯函数 _classify（见上），便于离线断言。
         """
         # 预算闸：整轮预算耗尽 / 次数用满 → 不再发 CLI（条目留待发队列）

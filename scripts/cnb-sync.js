@@ -37,8 +37,34 @@ function resolveRepoPath(r) {
 // 其余字段（align-audit 回写的 ahead/behind/align_state 等）一律保留磁盘最新值。
 const ROUND_VALUES = new Map();
 
+// cnb CLI 调用：**不经 shell**。
+// 旧写法 shell:true + 拼串 → 参数里的元字符（& | ; 等）会被 shell 当命令执行，
+// 属命令注入面（仓路径来自注册表，不该有执行权）。现在定位 CLI 的真实 JS 入口，
+// 用 node 直接跑，参数原样进 argv。
+let CNB_JS_CACHE = null;
+function cnbScriptPath() {
+  if (CNB_JS_CACHE !== null) return CNB_JS_CACHE;
+  const cands = [];
+  if (process.env.CNB_CLI_JS) cands.push(process.env.CNB_CLI_JS);
+  const base = path.dirname(process.execPath);   // node 所在目录（…\nodejs）
+  cands.push(path.join(base, 'node_modules', '@cnbcool', 'cnb-cli', 'bin', 'cnb.js'));
+  for (const c of cands) {
+    try { if (c && fs.existsSync(c)) { CNB_JS_CACHE = c; return CNB_JS_CACHE; } } catch (e) { /* 继续找 */ }
+  }
+  CNB_JS_CACHE = false;
+  return CNB_JS_CACHE;
+}
 function cnb(args) {
-  return execFileSync('cnb', args, { encoding: 'utf8', timeout: 90000, shell: true });
+  const js = cnbScriptPath();
+  if (js) {
+    return execFileSync(process.execPath, [js, ...args], {
+      encoding: 'utf8', timeout: 90000, windowsHide: true, shell: false,
+    });
+  }
+  // 兜底：机器上若是真二进制（非 .cmd 包装）仍可直接跑，但**不得**开 shell。
+  return execFileSync('cnb', args, {
+    encoding: 'utf8', timeout: 90000, windowsHide: true, shell: false,
+  });
 }
 function run(cmd, args, cwd) {
   return execFileSync(cmd, args, { encoding: 'utf8', cwd, timeout: 120000 });

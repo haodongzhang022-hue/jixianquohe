@@ -39,6 +39,9 @@ from review_gateway.contract import (                               # noqa: E402
 
 
 def _git(args, cwd):
+    # 隔离用户全局配置：commit.gpgsign=true 会让夹具提交失败或要交互。
+    # 统一在这里注入 -c（不在各处另写一套）。
+    args = ["-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"] + list(args)
     return subprocess.run(["git"] + args, cwd=cwd, capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
 
