@@ -17,3 +17,28 @@ __pycache__/
 
 # 评审网关/回传的运行时产物（任务卡、回传结论、网关留痕）
 .review-outbox/
+
+# ── SV-000213 收口（IB-0090 人类裁定 B：先收口脏项再推 · 2026-10-21）
+# 本地缓存/语料/目录副本（不入库）
+logs/
+_test/
+.0831/
+_o0pw_clones/
+cankaoku/
+cangkutongyongzhichiku/
+
+# 备份与测试输出（收口期间的临时产物）
+*.bak-*
+ops/_*
+ops/.reg-before.json
+
+# 运行时日志与审计快照（注册表本体入库，快照/审计不入库）
+services/cnb-board-api/.diag-*.log
+registry/.align-audit.json
+registry/.align-audit.log
+registry/.fetch-report.json
+registry/.git-audit.json.*
+registry/.mention-scan.json
+
+# bridge 运行时单元格（协议 README 入库，事件/进度不入库）
+.bridge/*/
