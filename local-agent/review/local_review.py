@@ -191,7 +191,14 @@ def select_targets(changed, include_redundant=False):
         return [], {"added": [], "dissolved": [], "legacy": [], "excluded": []}
 
     hit, excluded = [], []
+    # 自递归护栏：「跑 pytest 的面」会在测试内再次调起评审（test_review_offload 的
+    # test_comment_renders_with_count 会调 rv.review）——不跳过就是无限递归。
+    # 判据：当前进程已在 pytest 内（sys.modules 里有 pytest）→ 跳过 pytest 面。
+    _in_pytest = "pytest" in sys.modules
     for tkey, tinfo in LOCAL_TEST_TARGETS.items():
+        if _in_pytest and "pytest" in " ".join(tinfo.get("cmd", [])):
+            excluded.append(tkey + "(self-recursive-guard)")
+            continue
         covers = tinfo["covers"]
         touched = [f for f in changed
                    if any(f.startswith(c) for c in covers)]
