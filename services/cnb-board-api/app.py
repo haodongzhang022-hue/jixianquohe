@@ -120,8 +120,12 @@ def _board() -> dict:
             "activity": _activity_of(r, state),
             "last_commit": (r.get("state") or {}).get("last_commit"),
             "open_issue_count": len(issues), "open_pr_count": len(prs),
-            "branch": (r.get("state") or {}).get("branch"), "ahead": (r.get("state") or {}).get("ahead", 0),
-            "behind": (r.get("state") or {}).get("behind", 0),
+            # 口径：ahead/behind 取自 align-audit 正本（ahead=本地领先 / behind=本地落后）。
+            # **缺键一律 null（未知），不用 0 兜底** —— 判不出来显示成 0 就是假绿（唯一事实纪律 §2）。
+            # align_state 一起透出，调用方据此区分 unknown / aligned / empty_cloud。
+            "branch": (r.get("state") or {}).get("branch"), "ahead": (r.get("state") or {}).get("ahead"),
+            "behind": (r.get("state") or {}).get("behind"),
+            "align_state": (r.get("state") or {}).get("align_state"),
             "ci": ci_latest,
             "blocked_by_deps": blocked_by,
             "ready": not blocked_by,
