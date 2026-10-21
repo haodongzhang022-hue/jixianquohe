@@ -224,17 +224,21 @@ async function main() {
   const now = new Date().toISOString();
   const freshReg = loadReg();
   const byName = new Map((freshReg.repos || []).map(r => [r.name, r]));
+  let filled = 0, kept = 0;
   for (const r of reg.repos) {
     const f = byName.get(r.name);
     if (!f) continue;
-    const own = { ...(ROUND_VALUES.get(r.name) || {}), last_sync: now };
-    f.state = { ...(f.state || {}), ...own };
+    const round = ROUND_VALUES.get(r.name);
+    if (!round) { kept++; continue; }   // 本轮没巡检到的仓：保持原值，不谎报 last_sync
+    f.state = { ...(f.state || {}), ...round, last_sync: now };
+    filled++;
     byName.set(r.name, f);
   }
   freshReg.repos = [...byName.values()];
   if (freshReg.meta) freshReg.meta.total = freshReg.repos.length;
   fs.writeFileSync(REG, JSON.stringify(freshReg, null, 2));
-  console.log('[cnb-sync] registry 已回填 last_sync=' + now + '（仅覆盖 open_issues/open_prs/last_sync，其余保留磁盘最新值）');
+  console.log('[cnb-sync] registry 回填 last_sync=' + now + '：本轮巡检 ' + filled + ' 仓；未巡检 ' + kept
+    + ' 仓保持原值（仅覆盖 open_issues/open_prs/last_sync，其余保留磁盘最新值）');
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
   return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, reviewRelay: rev, ts: now };
 }

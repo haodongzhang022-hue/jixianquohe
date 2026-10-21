@@ -11,9 +11,19 @@ const ROOT = process.env.CNB_ROOT
 const REG = path.join(ROOT, 'registry', 'cnb-repos.json');
 const MIRROR = path.join(ROOT, 'mirror');
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+// mirror/ 不存在时不要抛（无从补登，属正常情形）→ 记一句并正常退出。
+// 守卫必须在读注册表之前：mirror 与 registry 可能一起缺，先判 mirror 免得先被注册表炸掉。
+if (!fs.existsSync(MIRROR)) {
+  console.error('[register-missing-repos] mirror/ 不存在：' + MIRROR + ' → 无可补登仓库，正常退出');
+  process.exit(0);
+}
 const reg = readJson(REG);
 const known = new Set(reg.repos.map(r => r.name));
-const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name);
+const dirs = fs.readdirSync(MIRROR, { withFileTypes: true })
+  .filter(e => e.isDirectory())
+  .map(e => e.name)
+  // wt-* 是开发席的临时 worktree，不是镜像仓（与 align-audit / cnb-sync 同口径）
+  .filter(n => !/^wt-/.test(n));
 const missing = dirs.filter(n => !known.has(n) && !n.startsWith('.'));
 const added = [];
 const now = new Date().toISOString();

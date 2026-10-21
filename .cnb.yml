@@ -109,7 +109,7 @@ $:
                 '' \
                 '评审面已下沉本地：纯 CPU 的评审/跑测不再占用云端核时；' \
                 'token 类（LLM）评审按分工保留云端。本地执行：' \
-                '  cd E:/CNBcool' \
+                '  cd "${CNB_ROOT:-.}"  # 本地仓根（CNB_ROOT 可覆盖，默认当前目录）' \
                 '  python local-agent/review_gateway/cli.py taskcard --event pull_request --base origin/main' \
                 '  python local-agent/review_gateway/cli.py run --event pull_request --base origin/main --head HEAD' \
                 '  python local-agent/review_gateway/cli.py relay --event pull_request --base origin/main' \
