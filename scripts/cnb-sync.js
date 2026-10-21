@@ -230,7 +230,9 @@ async function main() {
     if (!f) continue;
     const round = ROUND_VALUES.get(r.name);
     if (!round) { kept++; continue; }   // 本轮没巡检到的仓：保持原值，不谎报 last_sync
-    f.state = { ...(f.state || {}), ...round, last_sync: now };
+    const own = { ...round, last_sync: now };
+    // 契约（repo-hygiene 断言按字面量锁）：基底必须是磁盘最新 state，只叠自己算的字段。
+    f.state = { ...(f.state || {}), ...own };
     filled++;
     byName.set(r.name, f);
   }
