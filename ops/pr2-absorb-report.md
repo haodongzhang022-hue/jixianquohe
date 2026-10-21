@@ -203,4 +203,43 @@ $ git grep -n "E:/CNBcool" -- scripts local-agent services
 
 ### 6.1 提交 SHA 与执行器回传结果
 
-（本节在代码提交并推送后由同一会话补记；补记提交只改本报告文件，不改任何代码。）
+| 项 | 值 |
+|---|---|
+| 代码提交（吸收全部改动，14 文件） | `6c46f53bef6a75d3ffefbcd9303ca184b14941f4` |
+| 提交信息首行 | fix(review): 吸收 PR#2 云端独有改进 —— 假绿门禁 / 可移植测试面 / 计数三解析 / 回传预算 |
+| 推送 | `git push cnb HEAD:refs/heads/auto/align-28repo-1021` → `5cb2f4c..6c46f53`（exit 0） |
+| 远端核对 | `git ls-remote cnb` → `6c46f53… refs/heads/auto/align-28repo-1021`；`main` 仍为 `23752a8`（**未动**） |
+| 补记提交 | 只改本报告文件（docs-only），不改任何代码 |
+| PR#2 状态 | 仍 `open`；本地不合并（合并由云端审查后执行） |
+
+**执行器回传**（结论由本地执行器自己跑、自己发 —— 不是人工自报）：
+
+```
+$ cd <仓根>
+$ python local-agent/review/local_review.py relay --base cnb/main --head auto/align-28repo-1021 --repo dongdongxiaozu/jixianquohe --pr 2
+verdict        = approved
+executed_total = 139
+failed         = []
+duration_total = 6.651s
+relay.channel  = cnb_api
+relay.detail   = PR#2 评论已发（cnb CLI）
+api_ok         = true
+RELAY_EXIT     = 0
+```
+
+各面明细（同一份回传评论体，真实解析值）：
+
+| 测试面 | 退出码 | 实跑 | 耗时 |
+|---|---|---|---|
+| `repo-local-agent` | 0 | 125 | 6.35s |
+| `repo-scripts` | 0 | 14 | 0.30s |
+
+PR#2 上的回传评论（云端可查，`cnb pulls list-pull-comments --repo dongdongxiaozu/jixianquohe --number 2`）：
+
+| 项 | 值 |
+|---|---|
+| 评论 id | `2112842564954939392` |
+| 时间 | 2026-10-21T09:44:56Z |
+| 作者 | zhongguoliandanshidongdong（非 NPC） |
+| 增量变更文件 | 23 |
+| 受影响测试面 | 2 |
