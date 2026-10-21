@@ -323,7 +323,22 @@ const snapshot = {
   repos: audits,
 };
 
-/* 回写 registry state（面板 app.py:123-124 读的就是这里） */
+/* 回写 registry state（面板 app.py:123-124 读的就是这里）
+
+   字段所有权（2026-10-21 修正）：
+     align-audit 只写自己算得出的这些字段 ——
+       branch / cloud_default_branch / branch_intent / off_branch_intent /
+       ahead / behind / local_only / cloud_only / align_state / align_checked_at /
+       branch_drift / dirty / last_commit / local_path / phase
+     其余字段（open_issues / open_prs / last_sync 等）属于 cnb-sync，
+     **一律保留磁盘最新值**，禁止用本轮开头的旧快照盖掉。
+   旧写法是 f.state = {...f.state, ...r.state}，r.state 是本轮开头的整份旧快照，
+   等于把 align-audit 刚回写的字段又用旧值盖回去（实测 34 条全量旧值写盘）。 */
+const ALIGN_OWNED_FIELDS = [
+  'branch', 'cloud_default_branch', 'branch_intent', 'off_branch_intent',
+  'ahead', 'behind', 'local_only', 'cloud_only', 'align_state', 'align_checked_at',
+  'branch_drift', 'dirty', 'last_commit', 'local_path', 'phase',
+];
 const patched = [];
 for (const r of reg.repos) {
   const a = auditByName.get(r.name);
@@ -365,8 +380,30 @@ if (!DRY) {
     const byName = new Map((fresh.repos || []).map(r => [r.name, r]));
     for (const r of reg.repos || []) {
       const f = byName.get(r.name);
-      if (f) f.state = { ...f.state, ...r.state };
-      else byName.set(r.name, r);
+      if (!f) { byName.set(r.name, r); continue; }
+      const a = auditByName.get(r.name);
+      if (!a) continue;                    // 本轮没巡检到：磁盘最新值原样保留
+      const fs2 = f.state || {};
+      // 只覆盖 align-audit 拥有的字段；cnb-sync 的字段（open_issues/open_prs/last_sync）不动
+      const owned = {
+        branch: a.local_branch || fs2.branch || null,
+        cloud_default_branch: a.cloud_default_branch || null,
+        branch_intent: a.branch_intent || null,
+        off_branch_intent: a.off_branch_intent,
+        ahead: a.ahead,
+        behind: a.behind,
+        local_only: a.local_only,
+        cloud_only: a.cloud_only,
+        align_state: a.align_state,
+        align_checked_at: snapshot.meta.generated_at,
+        branch_drift: a.branch_drift,
+        dirty: a.dirty,
+        last_commit: a.last_commit || fs2.last_commit,
+        local_path: a.dir.replace(/\\/g, '/'),
+        phase: a.align_state === 'aligned' ? 'synced' : (a.align_state === 'unknown' ? 'unknown' : a.align_state),
+      };
+      f.state = { ...fs2, ...owned };
+      byName.set(r.name, f);
     }
     fresh.repos = [...byName.values()];
     if (fresh.meta) fresh.meta.total = fresh.repos.length;

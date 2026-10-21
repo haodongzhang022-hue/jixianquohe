@@ -1,9 +1,15 @@
 // register-missing-repos.mjs · 把 mirror 里存在但 registry 未登记的仓库自动补登（幂等）
 // 用途：替代手工改 registry（守护进程会覆盖手工改动）。事实来源=本地 git（ls-remote 实测），不用猜。
 import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-const REG = 'E:/CNBcool/registry/cnb-repos.json';
-const MIRROR = 'E:/CNBcool/mirror';
+import { fileURLToPath } from 'node:url';
+// 仓库根：优先环境变量 CNB_ROOT，否则按脚本自身位置推导（scripts/ 的上一级）
+const ROOT = process.env.CNB_ROOT
+  ? path.resolve(process.env.CNB_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const REG = path.join(ROOT, 'registry', 'cnb-repos.json');
+const MIRROR = path.join(ROOT, 'mirror');
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
 const reg = readJson(REG);
 const known = new Set(reg.repos.map(r => r.name));
@@ -12,7 +18,7 @@ const missing = dirs.filter(n => !known.has(n) && !n.startsWith('.'));
 const added = [];
 const now = new Date().toISOString();
 for (const n of missing) {
-  const dir = MIRROR + '/' + n;
+  const dir = path.join(MIRROR, n);
   let branch = null, head = null, empty = false;
   try {
     const lr = execFileSync('git', ['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'], { encoding: 'utf8', timeout: 30000 });
@@ -26,7 +32,7 @@ for (const n of missing) {
     name: n, path: 'dongdongxiaozu/' + n, web_url: 'https://cnb.cool/dongdongxiaozu/' + n,
     visibility: 'Public', flags: 'Unknown', lang: null, desc: '', category: 'undecided',
     state: {
-      phase: empty ? 'empty-upstream' : 'cloned', local_path: dir,
+      phase: empty ? 'empty-upstream' : 'cloned', local_path: dir.replace(/\\/g, '/'),
       last_sync: null, last_fetch: null, open_issues: null, branch,
       ahead: null, behind: null, secretary: null, relay_gids: [], dirty: null,
       last_commit: null, open_prs: null, cloud_default_branch: branch,

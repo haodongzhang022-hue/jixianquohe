@@ -1,8 +1,10 @@
 # CNB 全量克隆/同步（2026-10-20 改写：仓库清单唯一正本 = registry/cnb-repos.json，不再硬编码）
 # 旧版把 28 个仓名写死在脚本里，与云端实际仓数脱钩（第二正本），已改为从 registry 派生。
 $ErrorActionPreference = 'Continue'
-$base = 'E:/CNBcool/mirror'
-$regPath = 'E:/CNBcool/registry/cnb-repos.json'
+# 仓库根：优先环境变量 CNB_ROOT，否则按脚本自身位置推导（scripts/ 的上一级）
+$root = if ($env:CNB_ROOT) { $env:CNB_ROOT } else { Split-Path -Parent $PSScriptRoot }
+$base = Join-Path $root 'mirror'
+$regPath = Join-Path $root 'registry' 'cnb-repos.json'
 $log = Join-Path $base '.clone-log.txt'
 "=== 批量同步开始 $(Get-Date -Format o) ===" | Out-File $log -Encoding utf8
 if (-not (Test-Path $regPath)) { "[ABORT] registry 不存在: $regPath" | Out-File $log -Append -Encoding utf8; exit 1 }

@@ -6,11 +6,19 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const NODE = process.execPath;
-const REG = 'E:/CNBcool/registry/cnb-repos.json';
-const MIRROR = 'E:/CNBcool/mirror';
-const STATE_DIR = 'E:/CNBcool/.cloud-sync';
+// 仓库根：优先环境变量 CNB_ROOT，否则按脚本自身位置推导（scripts/ 的上一级）。
+// 2026-10-21：去掉硬编码绝对路径（本仓可整体搬到别处，改用 CNB_ROOT 覆盖）。
+const ROOT = process.env.CNB_ROOT
+  ? path.resolve(process.env.CNB_ROOT)
+  : path.resolve(__dirname, '..');
+const REG = path.join(ROOT, 'registry', 'cnb-repos.json');
+const MIRROR = path.join(ROOT, 'mirror');
+const STATE_DIR = path.join(ROOT, '.cloud-sync');
 const INBOX = path.join(STATE_DIR, 'inbox.md');
 const ISSUE_STATE = path.join(STATE_DIR, 'issue-state.json');
+// 本轮 cnb-sync 自己算出来的字段：**只有**这些字段允许覆盖磁盘最新值。
+// 其余字段（align-audit 回写的 ahead/behind/align_state 等）一律保留磁盘最新值。
+const ROUND_VALUES = new Map();
 
 function cnb(args) {
   return execFileSync('cnb', args, { encoding: 'utf8', timeout: 90000, shell: true });
@@ -58,6 +66,7 @@ async function pullIssues(reg) {
         snap[key][sk] = (i.updated_at || '') + '|' + (i.state || '') + '|' + (i.priority || '') + '|' + (i.comment_count ?? 0);
       }
       r.state.open_issues = data.length;
+      ROUND_VALUES.set(r.name, { ...(ROUND_VALUES.get(r.name) || {}), open_issues: data.length });
       const oldKeys = old[key] ? Object.keys(old[key]) : [];
       const newKeys = Object.keys(snap[key]);
       const changedIn = newKeys.filter(k => !(k in (old[key] || {})) || old[key][k] !== snap[key][k]);
@@ -75,6 +84,7 @@ async function pullIssues(reg) {
       const obj = JSON.parse(raw);
       const data = (obj && obj.data) || [];
       r.state.open_prs = data.length;
+      ROUND_VALUES.set(r.name, { ...(ROUND_VALUES.get(r.name) || {}), open_prs: data.length });
       if (!snap[r.name]) snap[r.name] = {};
       const prRows = {};
       for (const p of data) {
@@ -107,8 +117,19 @@ async function pullIssues(reg) {
 // 评审/跑测已下沉本地（local-agent/review/），云端只留 token 类。
 // 本地跑出的结论经此回传云端 PR/Issue 评论留痕 —— 链路不断。
 // 说明：复用本守护既有 tick（不新增轮询进程），无待发件时开销为一次目录读。
-const REVIEW_DIR = 'E:/CNBcool/local-agent/review';
-const REVIEW_PENDING = 'E:/CNBcool/.review-outbox/pending';
+const REVIEW_DIR = path.join(ROOT, 'local-agent', 'review');
+const REVIEW_PENDING = path.join(ROOT, '.review-outbox', 'pending');
+
+// --no-review-drain 必须伴随 --review-drain-skip-reason <原因>。
+// 没有显式原因就照常 drain（默认必须回传）；有原因才允许跳过，并把原因打进日志。
+function parseDrainArg(argv) {
+  if (!argv.includes('--no-review-drain')) return { skip: false, reason: '', missingReason: false };
+  const i = argv.indexOf('--review-drain-skip-reason');
+  if (i < 0) return { skip: false, reason: '', missingReason: true };
+  const reason = String(argv[i + 1] || '').trim();
+  if (!reason || reason.startsWith('--')) return { skip: false, reason: '', missingReason: true };
+  return { skip: true, reason, missingReason: false };
+}
 
 function drainReviewPending() {
   if (!fs.existsSync(REVIEW_PENDING)) return { drained: 0, skipped: 'no pending dir' };
@@ -121,7 +142,7 @@ function drainReviewPending() {
   try {
     const out = execFileSync('python',
       [path.join(REVIEW_DIR, 'local_review.py'), 'drain-pending'],
-      { encoding: 'utf8', cwd: 'E:/CNBcool', timeout: 60000 });
+      { encoding: 'utf8', cwd: ROOT, timeout: 60000 });
     const posted = (out.match(/"ok":\s*true/g) || []).length;
     return { drained: names.length, posted, detail: out.trim().slice(0, 300) };
   } catch (e) {
@@ -146,25 +167,40 @@ async function main() {
   const ci = await ciScan(reg);
   console.log('[cnb-sync] CI 聚合: 绿=' + ci.green + ' 红=' + ci.red + ' 无=' + ci.none);
   // 本地评审结论回传（评审本地化：链路不断的最后一跳）
-  const rev = process.argv.includes('--no-review-drain') ? { drained: 0, posted: 0, err: 'skipped(--no-review-drain)' } : drainReviewPending();
+  // 2026-10-21：跳过 drain 必须给显式原因，否则照常 drain（默认必须回传）。
+  const drainArg = parseDrainArg(process.argv);
+  let rev;
+  if (drainArg.skip) {
+    rev = { drained: 0, posted: 0, skipped: 'skipped(--no-review-drain)', reason: drainArg.reason };
+    console.log('[cnb-sync] 跳过本地评审回传，原因: ' + drainArg.reason);
+  } else {
+    if (drainArg.missingReason) {
+      console.log('[cnb-sync] --no-review-drain 缺少 --review-drain-skip-reason，按默认照常 drain');
+    }
+    rev = drainReviewPending();
+  }
   if (rev.drained) {
     console.log('[cnb-sync] 本地评审回传: 待发=' + rev.drained + ' 成功=' + (rev.posted || 0)
       + (rev.err ? ' 错误=' + rev.err : ''));
   }
-  // 回写 registry 同步时间（读-改-写：重读最新后按名合并，防止覆盖本轮期间外部新增的仓库条目）
+  // 回写 registry：**以磁盘最新值为基准**，只覆盖 cnb-sync 本轮自己算的字段
+  // （open_issues / open_prs / last_sync）；其余字段一律保留磁盘最新值。
+  // 2026-10-21 修正：旧写法是 {...disk, ...本轮开头的旧快照}，等于用旧快照盖住
+  // align-audit 刚回写的 ahead/behind/align_state（实测丢 224 个字段）。
   const now = new Date().toISOString();
-  for (const r of reg.repos) { r.state.last_sync = now; }
   const freshReg = loadReg();
   const byName = new Map((freshReg.repos || []).map(r => [r.name, r]));
   for (const r of reg.repos) {
     const f = byName.get(r.name);
-    r.state = { ...(f && f.state ? f.state : {}), ...r.state, last_sync: now };
-    byName.set(r.name, r);
+    if (!f) continue;
+    const own = { ...(ROUND_VALUES.get(r.name) || {}), last_sync: now };
+    f.state = { ...(f.state || {}), ...own };
+    byName.set(r.name, f);
   }
   freshReg.repos = [...byName.values()];
   if (freshReg.meta) freshReg.meta.total = freshReg.repos.length;
   fs.writeFileSync(REG, JSON.stringify(freshReg, null, 2));
-  console.log('[cnb-sync] registry 已回填 last_sync=' + now);
+  console.log('[cnb-sync] registry 已回填 last_sync=' + now + '（仅覆盖 open_issues/open_prs/last_sync，其余保留磁盘最新值）');
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
   return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, reviewRelay: rev, ts: now };
 }
@@ -172,7 +208,7 @@ async function main() {
 
 // ===== v3: Release 巡检 + git 增量 + @local-sync 触发词 =====
 const REL_STATE = path.join(STATE_DIR, 'release-state.json');
-const DELIVERIES = 'E:/CNBcool/deliveries';
+const DELIVERIES = path.join(ROOT, 'deliveries');
 
 async function releaseScan(reg) {
   let known = {};
@@ -245,7 +281,7 @@ async function gitIncrementDiff(reg) {
   for (const d of dirs) {
     const dir = path.join(MIRROR, d);
     if (!fs.existsSync(path.join(dir, '.git'))) continue;
-    let branch = '', local = '', remote = '', ahead = '0', behind = '0', files = [];
+    let branch = '', local = '', remote = '', cloud_only = '0', local_only = '0', files = [];
     try {
       run('git', ['fetch', '--all', '--prune'], dir);
       branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim();
@@ -256,19 +292,20 @@ async function gitIncrementDiff(reg) {
       try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { ok = false; }
       if (!ok) { remoteRef = 'origin/main'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remoteRef = 'origin/master'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remote = ''; } } }
       if (!remote || local === remote) continue;
-      // 口径修正（2026-10-15）：local..remote = 云端独有 = 本地**落后**；remote..local = 本地独有 = 本地**领先**。
-      // 局部名 ahead/behind 与含义相反（ahead 存的其实是云端独有），保留局部名不代表口径，
-      // 对外字段一律给出口径正确的值；direction 原本算对了，只有人读的「领先/落后」标签反了。
-      ahead = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();   // = 云端独有
-      behind = run('git', ['rev-list', '--count', remote + '..' + local], dir).trim();  // = 本地独有
+      // 口径（2026-10-21 改名，值与 align-audit.mjs / 面板 state.ahead|behind 完全一致）：
+      //   local_only = remote..local = 本地独有 = **本地领先** = ahead
+      //   cloud_only = local..remote = 云端独有 = **本地落后** = behind
+      // 局部名即含义，不再出现「名为 ahead 实为云端独有」这种必误判的写法。
+      cloud_only = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();   // 云端独有 = 本地落后
+      local_only = run('git', ['rev-list', '--count', remote + '..' + local], dir).trim();  // 本地独有 = 本地领先
       files = run('git', ['diff', '--name-only', local + '..' + remote], dir).split(/\r?\n/).filter(Boolean);
       rows.push({
         name: d, branch, remote_ref: remoteRef,
-        local_only_commits: Number(behind || 0),   // 本地独有 = 本地领先云端
-        cloud_only_commits: Number(ahead || 0),    // 云端独有 = 本地落后云端
-        ahead_commits: Number(behind || 0),        // 统一口径：本地领先
-        behind_commits: Number(ahead || 0),        // 统一口径：本地落后
-        direction: Number(behind || 0) === 0 ? 'cloud_ahead' : (Number(ahead || 0) === 0 ? 'local_ahead' : 'diverged'),
+        local_only_commits: Number(local_only || 0),   // 本地独有 = 本地领先云端
+        cloud_only_commits: Number(cloud_only || 0),    // 云端独有 = 本地落后云端
+        ahead_commits: Number(local_only || 0),        // 统一口径：本地领先
+        behind_commits: Number(cloud_only || 0),       // 统一口径：本地落后
+        direction: Number(local_only || 0) === 0 ? 'cloud_ahead' : (Number(cloud_only || 0) === 0 ? 'local_ahead' : 'diverged'),
         files: files.slice(0, 30), total_files: files.length
       });
     } catch (e) {

@@ -23,10 +23,93 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import time
 
 
 OUTBOX = ".review-outbox"
+
+# 单次 cnb CLI 调用预算（秒）。2026-10-21 从 60s 下调到 15s：
+# cnb-sync 给本回传器的**整个子进程**预算是 60s，一次 drain 最多 3 次调用，
+# 60s×3 必然超预算 → 3×15s=45s 留出余量。返回值里注明该预算。
+CNB_TIMEOUT = 15
+
+
+def _classify(body, returncode, raw=None):
+    """把 cnb CLI 的一次响应判定成 (ok, detail)。**纯函数**：不触网、不读盘、不写盘。
+
+    口径（2026-10-21 修正评审意见 review_relay.py:118）：
+      - **HTTP status 原样保留**，不再一律改写成 400；
+      - body.data.errcode 存在时按 errcode 判定（errcode=0 视为成功）；
+      - 失败原因里带上 errcode 与 errmsg，形如
+        「http 200 errcode=5 errmsg=Resource not found.」；
+      - 「资源不存在」(errcode=5) 与「已存在/重复」因此是**不同的错因**，
+        不再被混成同一个错误（旧写法只看 status，二者都塌成 400）。
+
+    返回 (ok: bool, detail: str)。
+    """
+    text = (body or "").strip()
+    obj = None
+    if text:
+        try:
+            obj = json.loads(text)
+        except Exception:
+            obj = None
+
+    http_status = None
+    errcode = None
+    errmsg = ""
+    if isinstance(obj, dict):
+        st = obj.get("status")
+        if isinstance(st, int) and not isinstance(st, bool):
+            http_status = st
+        data = obj.get("data")
+        if isinstance(data, dict):
+            ec = data.get("errcode")
+            if isinstance(ec, int) and not isinstance(ec, bool):
+                errcode = ec
+            em = data.get("errmsg")
+            if isinstance(em, str) and em.strip():
+                errmsg = em.strip()
+        elif isinstance(data, str) and data.strip():
+            errmsg = data.strip()
+        if errcode is None:
+            ec0 = obj.get("errcode")
+            if isinstance(ec0, int) and not isinstance(ec0, bool):
+                errcode = ec0
+            em0 = obj.get("errmsg")
+            if not errmsg and isinstance(em0, str) and em0.strip():
+                errmsg = em0.strip()
+
+    # ① errcode 优先：CNB 业务错误就是「HTTP 200 + errcode≠0」这一路
+    if errcode is not None and errcode != 0:
+        parts = []
+        if http_status is not None:
+            parts.append("http %s" % http_status)
+        parts.append("errcode=%s" % errcode)
+        if errmsg:
+            parts.append("errmsg=%s" % errmsg)
+        return False, " ".join(parts)
+
+    # ② HTTP status 非 2xx
+    if http_status is not None and not (200 <= http_status < 300):
+        parts = []
+        parts.append("http %s" % http_status)
+        if errmsg:
+            parts.append("errmsg=%s" % errmsg)
+        detail = " ".join(parts)
+        if raw:
+            detail = (detail + " " + str(raw))[:300]
+        return False, detail
+
+    # ③ 进程返回码非 0
+    if returncode != 0:
+        return False, str(raw or ("rc=%s" % returncode))[:200]
+
+    # ④ 成功
+    if http_status is not None:
+        return True, "http %s" % http_status
+    return True, "ok"
 
 
 class ReviewRelay(object):
@@ -92,8 +175,13 @@ class ReviewRelay(object):
                 return [c], c
         return None, ""
 
-    def _cnb(self, args, timeout=60):
-        """调 cnb CLI。返回 (ok, detail)；不抛异常。"""
+    def _cnb(self, args, timeout=CNB_TIMEOUT):
+        """调 cnb CLI。返回 (ok, detail)；不抛异常。
+
+        单次超时 15s（CNB_TIMEOUT）：cnb-sync 的子进程预算是 60s，一次 drain
+        最多 3 次调用，60s×3 必然超预算 → 3×15s=45s。返回值里注明本次预算。
+        判定逻辑抽成纯函数 _classify（见上），便于离线断言。
+        """
         try:
             import subprocess
             prefix, shown = self._cnb_bin()
@@ -106,73 +194,86 @@ class ReviewRelay(object):
                                   text=True, timeout=timeout)
             body = (proc.stdout or "").strip()
             tail = (body or proc.stderr or "").strip().splitlines()
-            detail = tail[-1][:200] if tail else "rc=%d" % proc.returncode
-            status = None
-            try:
-                obj = json.loads(body)
-                if isinstance(obj, dict):
-                    if isinstance(obj.get("status"), int):
-                        status = obj["status"]
-                    elif isinstance(obj.get("data"), dict) and \
-                            isinstance(obj["data"].get("errcode"), int):
-                        status = 400
-            except Exception:
-                pass
-            if status is not None:
-                if 200 <= status < 300:
-                    return True, "cnb %s ok (http %s)" % (args[0], status)
-                return False, "cnb %s 失败 (http %s) %s" % (args[0], status, detail)
-            if proc.returncode == 0:
-                return True, "cnb %s ok" % args[0]
-            return False, detail
+            raw = tail[-1][:200] if tail else "rc=%d" % proc.returncode
+            ok, detail = _classify(body, proc.returncode, raw)
+            budget = "预算%ds" % timeout
+            if ok:
+                return True, "cnb %s ok (%s, %s)" % (args[0], detail, budget)
+            return False, "cnb %s 失败: %s (%s)" % (args[0], detail, budget)
         except Exception as e:  # noqa
             return False, "cnb 调用异常: %s" % e
 
     def _write_tmp(self, text):
-        """把评论体写成临时文件（CLI --body-file 用）。"""
+        """把评论体写成临时文件（CLI --body-file 用）。
+
+        2026-10-21 修正：固定文件名 _relay_tmp.md 会让并发调用互相覆盖，
+        且文件从不清理。改为 mkstemp 风格的**唯一临时名**（写在 outbox 同目录），
+        调用方必须在 finally 里用 _cleanup_tmp 清理。
+        """
         os.makedirs(self.outbox, exist_ok=True)
-        p = os.path.join(self.outbox, "_relay_tmp.md")
-        with open(p, "w", encoding="utf-8") as f:
-            f.write(text)
+        fd, p = tempfile.mkstemp(prefix="_relay_", suffix=".md", dir=self.outbox)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+        except Exception:
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+            raise
         return p
+
+    @staticmethod
+    def _cleanup_tmp(p):
+        """删掉临时文件（不抛异常）。"""
+        if not p:
+            return
+        try:
+            os.unlink(p)
+        except OSError:
+            pass
 
     def post_comment(self, comment_md, repo=None, pr=None, issue=None):
         """把评论体发到云端。cnb CLI 优先，裸 API 兜底。"""
         if not repo or not (pr or issue):
             return False, "缺 repo/PR/Issue 定位（降级）"
         tmp = self._write_tmp(comment_md)
-        pr_detail = ""
-        if pr:
-            ok, detail = self._cnb(["pulls", "post-pull-comment", "--repo", repo,
-                                    "--number", str(pr), "--body-file", tmp])
-            if ok:
-                return True, "PR#%s 评论已发（cnb CLI）" % pr
-            pr_detail = detail
-        issue_detail = ""
-        if issue:
-            ok, detail = self._cnb(["issues", "post-issue-comment", "--repo", repo,
-                                    "--number", str(issue), "--body-file", tmp])
-            if ok:
-                return True, "Issue#%s 评论已发（cnb CLI）" % issue
-            issue_detail = detail
-        token = os.environ.get("CNB_TOKEN")
-        if token:
-            try:
-                import urllib.request
-                target = pr or issue
-                url = "https://api.cnb.cool/%s/-/pulls/%s/comments" % (repo, target)
-                body = json.dumps({"body": comment_md}).encode("utf-8")
-                req = urllib.request.Request(
-                    url, data=body, method="POST",
-                    headers={"Content-Type": "application/json",
-                             "Authorization": "Bearer %s" % token},
-                )
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    if 200 <= resp.status < 300:
-                        return True, "http %s（裸 API）" % resp.status
-            except Exception as e:  # noqa
-                issue_detail = (issue_detail + " | 裸 API 异常: %s" % e)[:200]
-        return False, "评论失败：%s" % (pr_detail or issue_detail or "未知原因")
+        try:
+            pr_detail = ""
+            if pr:
+                ok, detail = self._cnb(["pulls", "post-pull-comment", "--repo", repo,
+                                        "--number", str(pr), "--body-file", tmp])
+                if ok:
+                    return True, "PR#%s 评论已发（cnb CLI）" % pr
+                pr_detail = detail
+            issue_detail = ""
+            if issue:
+                ok, detail = self._cnb(["issues", "post-issue-comment", "--repo", repo,
+                                        "--number", str(issue), "--body-file", tmp])
+                if ok:
+                    return True, "Issue#%s 评论已发（cnb CLI）" % issue
+                issue_detail = detail
+            token = os.environ.get("CNB_TOKEN")
+            if token:
+                try:
+                    import urllib.request
+                    target = pr or issue
+                    url = "https://api.cnb.cool/%s/-/pulls/%s/comments" % (repo, target)
+                    body = json.dumps({"body": comment_md}).encode("utf-8")
+                    req = urllib.request.Request(
+                        url, data=body, method="POST",
+                        headers={"Content-Type": "application/json",
+                                 "Authorization": "Bearer %s" % token},
+                    )
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        if 200 <= resp.status < 300:
+                            return True, "http %s（裸 API）" % resp.status
+                except Exception as e:  # noqa
+                    issue_detail = (issue_detail + " | 裸 API 异常: %s" % e)[:200]
+            return False, "评论失败：%s" % (pr_detail or issue_detail or "未知原因")
+        finally:
+            # 2026-10-21：临时文件必须清理（唯一名 + finally），并发调用互不踩
+            self._cleanup_tmp(tmp)
 
     # ---------- 通道 3：本地待发队列（无凭据时） ----------
     def enqueue_pending(self, report, comment_md, repo=None, pr=None, issue=None):
@@ -225,13 +326,16 @@ class ReviewRelay(object):
                 "- 按人类裁定路线改以 issue 留痕：提 issue 与 PR，云端审查后才合并；\n"
                 "  本地不合并、不 push 代码。\n" % detail)
         tmp = self._write_tmp(body)
-        ok2, d2 = self._cnb([
-            "issues", "create-issue", "--repo", repo,
-            "--title", "本地评审结论回传：%s" % verdict,
-            "--body-file", tmp, "--priority", "P3"])
-        if ok2:
-            return True, "改开 issue 留痕（%s）" % d2, "issue"
-        return False, "%s | 改开 issue 失败: %s" % (detail, d2), "none"
+        try:
+            ok2, d2 = self._cnb([
+                "issues", "create-issue", "--repo", repo,
+                "--title", "本地评审结论回传：%s" % verdict,
+                "--body-file", tmp, "--priority", "P3"])
+            if ok2:
+                return True, "改开 issue 留痕（%s）" % d2, "issue"
+            return False, "%s | 改开 issue 失败: %s" % (detail, d2), "none"
+        finally:
+            self._cleanup_tmp(tmp)
 
     def drain_pending(self, repo=None, post=True):
         """清空待发队列（cnb-sync 调用）。返回每条的回传结局。"""
