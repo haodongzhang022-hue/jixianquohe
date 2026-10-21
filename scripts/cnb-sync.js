@@ -146,15 +146,24 @@ async function main() {
   const ci = await ciScan(reg);
   console.log('[cnb-sync] CI 聚合: 绿=' + ci.green + ' 红=' + ci.red + ' 无=' + ci.none);
   // 本地评审结论回传（评审本地化：链路不断的最后一跳）
-  const rev = drainReviewPending();
+  const rev = process.argv.includes('--no-review-drain') ? { drained: 0, posted: 0, err: 'skipped(--no-review-drain)' } : drainReviewPending();
   if (rev.drained) {
     console.log('[cnb-sync] 本地评审回传: 待发=' + rev.drained + ' 成功=' + (rev.posted || 0)
       + (rev.err ? ' 错误=' + rev.err : ''));
   }
-  // 回写 registry 同步时间
+  // 回写 registry 同步时间（读-改-写：重读最新后按名合并，防止覆盖本轮期间外部新增的仓库条目）
   const now = new Date().toISOString();
   for (const r of reg.repos) { r.state.last_sync = now; }
-  fs.writeFileSync(REG, JSON.stringify(reg, null, 2));
+  const freshReg = loadReg();
+  const byName = new Map((freshReg.repos || []).map(r => [r.name, r]));
+  for (const r of reg.repos) {
+    const f = byName.get(r.name);
+    r.state = { ...(f && f.state ? f.state : {}), ...r.state, last_sync: now };
+    byName.set(r.name, r);
+  }
+  freshReg.repos = [...byName.values()];
+  if (freshReg.meta) freshReg.meta.total = freshReg.repos.length;
+  fs.writeFileSync(REG, JSON.stringify(freshReg, null, 2));
   console.log('[cnb-sync] registry 已回填 last_sync=' + now);
   const pr = await Promise.resolve().then(() => 0); // PR 状态留待 web 端更准（CLI pulls 需逐仓）
   return { fetchOk, fetchTotal: fetchRes.length, issueChanges: ch.length, releases: rel.length, deltas: delta.length, ci, reviewRelay: rev, ts: now };
@@ -247,12 +256,18 @@ async function gitIncrementDiff(reg) {
       try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { ok = false; }
       if (!ok) { remoteRef = 'origin/main'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remoteRef = 'origin/master'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remote = ''; } } }
       if (!remote || local === remote) continue;
-      ahead = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();
-      behind = run('git', ['rev-list', '--count', remote + '..' + local], dir).trim();
+      // 口径修正（2026-10-15）：local..remote = 云端独有 = 本地**落后**；remote..local = 本地独有 = 本地**领先**。
+      // 局部名 ahead/behind 与含义相反（ahead 存的其实是云端独有），保留局部名不代表口径，
+      // 对外字段一律给出口径正确的值；direction 原本算对了，只有人读的「领先/落后」标签反了。
+      ahead = run('git', ['rev-list', '--count', local + '..' + remote], dir).trim();   // = 云端独有
+      behind = run('git', ['rev-list', '--count', remote + '..' + local], dir).trim();  // = 本地独有
       files = run('git', ['diff', '--name-only', local + '..' + remote], dir).split(/\r?\n/).filter(Boolean);
       rows.push({
         name: d, branch, remote_ref: remoteRef,
-        ahead_commits: Number(ahead || 0), behind_commits: Number(behind || 0),
+        local_only_commits: Number(behind || 0),   // 本地独有 = 本地领先云端
+        cloud_only_commits: Number(ahead || 0),    // 云端独有 = 本地落后云端
+        ahead_commits: Number(behind || 0),        // 统一口径：本地领先
+        behind_commits: Number(ahead || 0),        // 统一口径：本地落后
         direction: Number(behind || 0) === 0 ? 'cloud_ahead' : (Number(ahead || 0) === 0 ? 'local_ahead' : 'diverged'),
         files: files.slice(0, 30), total_files: files.length
       });
@@ -265,7 +280,7 @@ async function gitIncrementDiff(reg) {
     const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
     fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量（云端 vs 本地）\n');
     for (const row of real) {
-      fs.appendFileSync(INBOX, '  - [' + row.name + '] ' + row.branch + ' vs ' + row.remote_ref + ': 领先' + row.ahead_commits + '/落后' + row.behind_commits + ' (' + row.direction + ') / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
+      fs.appendFileSync(INBOX, '  - [' + row.name + '] ' + row.branch + ' vs ' + row.remote_ref + ': 本地领先' + row.ahead_commits + '/本地落后' + row.behind_commits + ' (' + row.direction + ') / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
     }
   }
   const errs = rows.filter(r => r.error);

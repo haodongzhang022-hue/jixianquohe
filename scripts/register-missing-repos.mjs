@@ -1,0 +1,45 @@
+// register-missing-repos.mjs · 把 mirror 里存在但 registry 未登记的仓库自动补登（幂等）
+// 用途：替代手工改 registry（守护进程会覆盖手工改动）。事实来源=本地 git（ls-remote 实测），不用猜。
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const REG = 'E:/CNBcool/registry/cnb-repos.json';
+const MIRROR = 'E:/CNBcool/mirror';
+const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+const reg = readJson(REG);
+const known = new Set(reg.repos.map(r => r.name));
+const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name);
+const missing = dirs.filter(n => !known.has(n) && !n.startsWith('.'));
+const added = [];
+const now = new Date().toISOString();
+for (const n of missing) {
+  const dir = MIRROR + '/' + n;
+  let branch = null, head = null, empty = false;
+  try {
+    const lr = execFileSync('git', ['-C', dir, 'ls-remote', '--symref', 'origin', 'HEAD'], { encoding: 'utf8', timeout: 30000 });
+    const m = lr.match(/ref: refs\/heads\/(\S+)\s+HEAD/);
+    branch = m ? m[1] : null;
+    const h = lr.match(/\b([0-9a-f]{7,40})\s+HEAD/);
+    head = h ? h[1] : null;
+    if (!head) empty = true;
+  } catch (e) { empty = true; }
+  added.push({
+    name: n, path: 'dongdongxiaozu/' + n, web_url: 'https://cnb.cool/dongdongxiaozu/' + n,
+    visibility: 'Public', flags: 'Unknown', lang: null, desc: '', category: 'undecided',
+    state: {
+      phase: empty ? 'empty-upstream' : 'cloned', local_path: dir,
+      last_sync: null, last_fetch: null, open_issues: null, branch,
+      ahead: null, behind: null, secretary: null, relay_gids: [], dirty: null,
+      last_commit: null, open_prs: null, cloud_default_branch: branch,
+      branch_intent: branch, off_branch_intent: null, local_only: null, cloud_only: null,
+      align_state: null, align_checked_at: null, branch_drift: null,
+      registered_at: now, registered_by: 'register-missing-repos.mjs (ls-remote 实测)'
+    }
+  });
+}
+if (added.length) {
+  reg.repos.push(...added);
+  reg.meta.total = reg.repos.length;
+  reg.meta.notes = (reg.meta.notes || '') + ' ｜ 2026-10-20 register-missing-repos.mjs 自动补登：' + added.map(a => a.name + '(' + a.state.phase + ')').join(',');
+  fs.writeFileSync(REG, JSON.stringify(reg, null, 2) + '\n', 'utf8');
+}
+console.log('missing=' + missing.length, 'added=' + added.map(a => a.name + ':' + a.state.phase).join(','), 'total=' + reg.repos.length);

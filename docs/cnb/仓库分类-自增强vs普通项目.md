@@ -1,6 +1,6 @@
-# CNB 组织 28 仓库 · 分类清单（自增强 vs 普通项目）
+# CNB 组织 34 仓库 · 分类清单（自增强 vs 普通项目 · 本地已登记 29）
 
-> 建立：2026-09-08 · 本地 DSH 控制面（E:\CNBcool）
+> 建立：2026-09-08 · 本地 DSH 控制面（E:\CNBcool）｜ 增补：2026-10-15（新接单仓 piliangzijiedan-dong 镜像 + 登记）
 > 事实源：registry/cnb-repos.json（机器可读）；本文档 = 人类可读视图
 > 判定依据：仓库名称 / 描述 / flags（NPC、Skills、KnowledgeBase）/ 实际用途
 
@@ -21,6 +21,7 @@
 | jixianquohe | 解除耦合工程架构（PR 工作流 + 权限矩阵 + 门禁） | 云端协同机制设计仓，本地双 remote（cnb） |
 | yunduanjiaohu | 接受本地发送的请求并处理（响应桥） | 本地→云端命令通道 |
 | chengjiedaima | 承接任务内容（任务承接协议） | 任务派发/接单协议仓 |
+| piliangzijiedan-dong | 批量自接单（批量建 agent + 完善触发条件 + 按任务触发协作，解「同写 / 版本不对齐」） | **新接单交付仓**：14 段 patch + 14 支复现脚本；2026-10-15 本地镜像 + 登记 |
 | orca-jiedan-dong | 企微群定制接单项目（NPC+Skills） | 任务承接落地（对外业务形态，但协议自用） |
 
 ### 1.2 agent 体系 / 秘书团（增强自身智能）
@@ -74,6 +75,9 @@
 2. **普通项目仓库** → 仍纳入 mirror 镜像与同步守护（保持可见/可追踪），但不强制挂秘书、不进入自增强工作流
 3. **undecided** → 用户拍板后改 registry/cnb-repos.json 的 category 字段即可（一行改动）
 
-## 5. 状态视图（同步于 $(new Date().toISOString().slice(0,10))）
-- 自增强: 21 个 · 普通项目: 6 个 · 待确认: 1 个
-- 全部 28 个仓库已克隆至 E:/CNBcool/mirror/，同步守护 scripts/cnb-sync.js 已跑通（28/28 fetch OK）
+## 5. 状态视图（同步于 2026-10-15）
+- 本地已登记: 自增强 22 个 · 普通项目 6 个 · 待确认 1 个 = **29 个**
+- 组织实际: **34 个**（2026-10-15 打 CNB API 复核）。**尚未登记/镜像的 5 个**：
+  `tankexiaoyouxi`(Private, tank 游戏)、`tongyongzhuandshshipei`(通用转 dsh 适配)、
+  `cnb-agentic-memory`(CNB Issue 智能体记忆)、`cankaoku`(参考学习)、`xiezuozhuangtaiku`(协作用的库)
+- 已登记仓库全部克隆至 E:/CNBcool/mirror/，同步守护 scripts/cnb-sync.js 已跑通
