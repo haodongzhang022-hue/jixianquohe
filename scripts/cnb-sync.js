@@ -33,7 +33,10 @@ function loadReg() {
 function b64safe(s) { return Buffer.from(String(s)).toString('base64').slice(0, 3); }
 
 async function gitFetchAll(reg) {
-  const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  // wt-* 是开发席的临时 worktree，不是镜像仓（与 align-audit.mjs 正本口径一致），
+  // 排除以免污染 fetch/增量统计与 mirror 计数。
+  const dirs = fs.readdirSync(MIRROR, { withFileTypes: true })
+    .filter(d => d.isDirectory() && !/^wt-/.test(d.name)).map(d => d.name);
   const results = [];
   for (const d of dirs) {
     const gitDir = path.join(MIRROR, d, '.git');
@@ -280,7 +283,10 @@ async function releaseScan(reg) {
 async function gitIncrementDiff(reg) {
   // v5(arena-0921): 不再用 '@{u}'（无 upstream 仓库会抛 fatal 并被外层 catch 吞掉，
   // 导致增量恒定失真）。改为显式解析 'origin/<当前分支>'，并统计双向领先/落后。
-  const dirs = fs.readdirSync(MIRROR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+  // wt-* 是开发席的临时 worktree，不是镜像仓（与 align-audit.mjs 正本口径一致），
+  // 排除以免污染 fetch/增量统计与 mirror 计数。
+  const dirs = fs.readdirSync(MIRROR, { withFileTypes: true })
+    .filter(d => d.isDirectory() && !/^wt-/.test(d.name)).map(d => d.name);
   const rows = [];
   for (const d of dirs) {
     const dir = path.join(MIRROR, d);
@@ -289,7 +295,12 @@ async function gitIncrementDiff(reg) {
     try {
       run('git', ['fetch', '--all', '--prune'], dir);
       branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim();
-      local = run('git', ['rev-parse', 'HEAD'], dir).trim();
+      // 空仓（云端无任何 ref → 本地也无提交）没有可比内容：显式跳过。
+      // 不用 rev-parse HEAD —— 无提交时它会打 fatal 噪声污染守护日志。
+      let localHead = '';
+      try { localHead = run('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], dir).trim(); } catch { localHead = ''; }
+      if (!localHead) { rows.push({ name: d, branch, skipped: 'empty-repo(no HEAD)' }); continue; }
+      local = localHead;
       // 显式远端引用：优先 origin/<branch>，回退 origin/main / origin/master
       let remoteRef = 'origin/' + branch;
       let ok = true;
