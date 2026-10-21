@@ -43,9 +43,13 @@ from review_gateway.contract import (
 __version__ = "v1.0"
 
 #: 机制仓 local-agent 目录的候选位置（按序探测）
+# 仓内镜像路径按本文件位置推导（shells/ → review_gateway/ → local-agent/ → 仓根），
+# 不写死绝对路径 —— 本仓整体搬走后仍能定位到 mirror 下的机制仓。
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))
 _CANDIDATES = (
     os.environ.get("DONGJIAGOUSHI_LOCAL_AGENT") or "",
-    "E:/CNBcool/mirror/dongjiagoushi/local-agent",
+    os.path.join(_REPO_ROOT, "mirror", "dongjiagoushi", "local-agent"),
     "E:/dongjiagoushi/local-agent",
 )
 

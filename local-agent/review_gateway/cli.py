@@ -23,6 +23,8 @@ import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _AGENT_DIR = os.path.dirname(_HERE)
+# 仓根按本文件位置推导（review_gateway/ → local-agent/ → 仓根）——不写死绝对路径。
+_REPO_ROOT = os.path.dirname(_AGENT_DIR)
 if _AGENT_DIR not in sys.path:
     sys.path.insert(0, _AGENT_DIR)
 
@@ -171,7 +173,7 @@ def _cmd_taskcard(ns):
         "## 本地执行（本地侧，零云端 CPU）",
         "",
         "```bash",
-        "cd E:/CNBcool",
+        "cd %s" % _REPO_ROOT,
         "# 一条命令：路由 → 跑机制 → 聚合 → 留痕（跑哪些机制由本仓登记表决定）",
         "python local-agent/review_gateway/cli.py run \\",
         "  --event %s --base %s --head HEAD \\" % (ns.event, ns.base),

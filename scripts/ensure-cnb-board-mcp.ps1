@@ -4,7 +4,12 @@ $content = Get-Content $patch -Raw
 if ($content -match 'cnb-board-mcp') {
   Write-Output 'cnb-board-mcp 已存在'
 } else {
-  $block = @'
+  # 仓内路径按脚本自身位置推导（$PSScriptRoot）——不写死绝对路径。
+  $root = Split-Path -Parent $PSScriptRoot
+  $svc = (Join-Path $root 'services/cnb-board-api') -replace '\\','/'
+  $py = $env:CNB_PYTHON
+  if (-not $py) { $py = 'D:/1ruanjian/1.kaifa/conda251011/envs/bian/python.exe' }
+  $block = @"
 
 - insert:
     - id: cnb-board-mcp
@@ -12,14 +17,14 @@ if ($content -match 'cnb-board-mcp') {
       config:
         serverName: cnbboard
         transport: stdio
-        command: 'D:/1ruanjian/1.kaifa/conda251011/envs/bian/python.exe'
+        command: '$py'
         args:
           - '-c'
-          - 'import sys; sys.path.insert(0,"E:/CNBcool/services/cnb-board-api"); import mcp_server; mcp_server.serve_stdio()'
-        cwd: 'E:/CNBcool/services/cnb-board-api'
+          - 'import sys; sys.path.insert(0,\"$svc\"); import mcp_server; mcp_server.serve_stdio()'
+        cwd: '$svc'
         failOnStartupError: false
         toolCallTimeoutMs: 15000
-'@
+"@
   # 插到 release-control-mcp 块之后
   $anchor = '- insert:
     - id: release-control-mcp'

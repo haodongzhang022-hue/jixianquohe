@@ -9,9 +9,11 @@ test_review_offload.py · 评审本地化回归护栏
 根因不是某次写错，而是**纯 CPU 的评审被放在了按核计费的云端**。
 这类回归不会报错、只会慢慢烧钱，所以必须用断言锁住。
 
-运行：
-  cd E:/CNBcool && python -m pytest local-agent/review/test_review_offload.py -v
+运行（在仓根下）：
+  python -m pytest local-agent/review/test_review_offload.py -v
   或直跑：python local-agent/review/test_review_offload.py
+  或纯标准库（评审机可能没装 pytest）：
+  python -m unittest discover -s local-agent -t local-agent
 """
 import os
 import re
@@ -20,10 +22,15 @@ import sys
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_ROOT = os.path.dirname(os.path.dirname(_HERE))
-if _ROOT not in sys.path:
-    sys.path.insert(0, _ROOT)
+_LOCAL_AGENT = os.path.dirname(_HERE)      # local-agent/（review 包的父目录）
+_ROOT = os.path.dirname(_LOCAL_AGENT)      # 仓根
+# 两个都要：local-agent/ 让 `from review import ...` 可解析（评审机跑 unittest 时
+# 不一定把包父目录放进 sys.path → ModuleNotFoundError）；仓根保留给仓内其它引用。
+for _p in (_LOCAL_AGENT, _ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
+from review import local_review  # noqa: E402  （包级 import 也要能解析）
 from review.local_review import (  # noqa: E402
     LOCAL_TEST_TARGETS, LocalReviewer, BaselineError, select_targets,
     changed_files, classify_changes, _parse_executed,
@@ -147,8 +154,14 @@ class TestReviewerEndToEnd(unittest.TestCase):
         # 有实跑就必须有真实计数；无实跑则必须是 no-op（而非假装通过）
         if rep["executed_total"]:
             self.assertGreater(rep["executed_total"], 0)
+        elif rep["changed_files"]:
+            # **假绿门禁**：有变更却零实跑 → 只能是 blocked/rejected，
+            # no-op 只在**无变更**时合法（把 no-op 写进允许集合 = 把假绿固化成断言）
+            self.assertIn(rep["verdict"], ("blocked", "rejected"),
+                          "有变更却零实跑却判 %s = 假绿" % rep["verdict"])
         else:
-            self.assertIn(rep["verdict"], ("no-op", "blocked"))
+            self.assertEqual(rep["verdict"], "no-op",
+                             "无变更时必须是 no-op")
 
     def test_comment_renders_with_count(self):
         """回传评论体含「本轮实跑」计数（权责一致可见）。"""

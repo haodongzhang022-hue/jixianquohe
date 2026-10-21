@@ -36,6 +36,11 @@ STATE_LEGACY = "legacy"        # 与增量 diff 无关 → 默认不重复
 # 冗余剔除标签：命中则默认不重复跑（可用 include_redundant=True 人工恢复）
 REDUNDANT_LABELS = ("doc-append", "count-sync", "cosmetic")
 
+# 递归哨兵（2026-10-21 吸收云端口径）：跑测试面时注入子进程环境，
+# 测试内再调起评审 → 识别为嵌套 → 跳过会递归的面，**不绕过**「基线不可解析 → 降级全量」。
+# 读侧（select_targets）与写侧（run_target 注入子进程环境）共用这一个常量。
+NESTED_ENV = "LOCAL_REVIEW_INNER"
+
 # 必须消解（非冗余）的关键面关键词
 CRITICAL_FACES = (
     "fix", "修复", "缺陷", "回归", "断言", "不变量", "守卫",
@@ -103,7 +108,7 @@ LOCAL_TEST_TARGETS = {
     },
     "repo-local-agent": {
         "pkg": ".", "kind": "python",
-        "cmd": ["python", "-m", "pytest", "local-agent", "-q"],
+        "cmd": ["-m", "unittest", "discover", "-s", "local-agent", "-t", "local-agent"],
         "covers": ["local-agent/"],
     },
 }
@@ -188,21 +193,26 @@ def select_targets(changed, include_redundant=False):
       - 无变更 → 返回空（不兜底补跑，对齐「无增量 → 计划为 0」）。
     """
     if not changed:
-        return [], {"added": [], "dissolved": [], "legacy": [], "excluded": []}
+        return [], {"added": [], "dissolved": [], "legacy": [],
+                    "excluded": [], "nested_skipped": []}
 
-    hit, excluded = [], []
-    # 自递归护栏：「跑 pytest 的面」会在测试内再次调起评审（test_review_offload 的
-    # test_comment_renders_with_count 会调 rv.review）——不跳过就是无限递归。
-    # 判据：当前进程已在 pytest 内（sys.modules 里有 pytest）→ 跳过 pytest 面。
-    _in_pytest = "pytest" in sys.modules
+    hit, excluded, nested_skipped = [], [], []
+    # 自递归护栏：「跑 python 套件的面」会在测试内再次调起评审
+    # （test_review_offload 的 test_comment_renders_with_count 会调 rv.review）
+    # —— 不跳过就是无限递归。
+    # 判据（任一即算嵌套）：子进程哨兵环境变量 / sys.modules 里有 pytest / 有 unittest。
+    _nested, _nested_why = _nested_context()
     for tkey, tinfo in LOCAL_TEST_TARGETS.items():
-        if _in_pytest and "pytest" in " ".join(tinfo.get("cmd", [])):
-            excluded.append(tkey + "(self-recursive-guard)")
-            continue
         covers = tinfo["covers"]
         touched = [f for f in changed
                    if any(f.startswith(c) for c in covers)]
         if not touched:
+            # 没命中 → 与递归无关，不进 excluded（excluded 只记「本该跑却被排除」）
+            continue
+        if _nested and _is_recursive_face(tinfo):
+            # 命中了但会递归 → 跳过并**单列**（全部被跳过时不得借道 approved）
+            nested_skipped.append(tkey)
+            excluded.append(tkey + "(self-recursive-guard:%s)" % _nested_why)
             continue
         # 冗余剔除：本目标下的触达文件是否全是冗余（且不涉关键面）
         if not include_redundant:
@@ -216,7 +226,41 @@ def select_targets(changed, include_redundant=False):
     return sorted(hit), {
         "added": [], "dissolved": [],
         "legacy": [], "excluded": sorted(excluded),
+        "nested_skipped": sorted(nested_skipped),
     }
+
+
+def _nested_context():
+    """当前进程是否处于「嵌套评审」上下文。返回 (bool, 原因)。
+
+    三个判据（任一成立即算嵌套）：
+      1. 子进程哨兵环境变量 NESTED_ENV —— run_target 跑测试面时注入；
+      2. sys.modules 里有 pytest（pytest 上下文）；
+      3. sys.modules 里有 unittest（unittest 上下文）。
+
+    注意：2026-10-21 之前只认 pytest。本仓 python 面已改用标准库 unittest，
+    只认 pytest 的判据对 unittest 跑法**完全失效** → 必须三判据并存。
+    """
+    if os.environ.get(NESTED_ENV) == "1":
+        return True, "sentinel:%s" % NESTED_ENV
+    if "pytest" in sys.modules:
+        return True, "sys.modules:pytest"
+    if "unittest" in sys.modules:
+        return True, "sys.modules:unittest"
+    return False, ""
+
+
+def _is_recursive_face(tinfo):
+    """该测试面是否会「在测试内再调起评审」（= 自递归面）。
+
+    python 类面（跑 unittest/pytest 套件）会：套件里 test_review_offload 的
+    端到端用例会调 rv.review → 再次选中本面 → 无限递归。
+    node 类面不会（node 契约测试只读源码，不回调评审器）。
+    """
+    if tinfo.get("kind") == "python":
+        return True
+    joined = " ".join(tinfo.get("cmd", []))
+    return ("pytest" in joined) or ("unittest" in joined)
 
 
 def _all_redundant(touched, tkey):
@@ -244,15 +288,45 @@ def _all_redundant(touched, tkey):
 # 5. 执行
 # ============================================================
 
+def _python_exe():
+    """定位 python 解释器：sys.executable → python3 → python。
+
+    评审机可能只有 python3（Linux 上没有 python 可执行名），也可能只有 python；
+    sys.executable 最稳（就是当前跑评审器的那个解释器）。
+    """
+    import shutil
+    if sys.executable and os.path.exists(sys.executable):
+        return sys.executable
+    for name in ("python3", "python"):
+        p = shutil.which(name)
+        if p:
+            return p
+    return None
+
+
 def run_target(tkey, root, timeout=180):
     """执行单个测试目标，返回 {key, exit_code, duration, output, executed}。"""
     info = LOCAL_TEST_TARGETS[tkey]
     cwd = os.path.join(root, info["pkg"])
     start = time.time()
+    argv = list(info["cmd"])
+    if info.get("kind") == "python":
+        # python 面的 cmd 不含解释器（注册表里只记「跑什么」）
+        exe = _python_exe()
+        if not exe:
+            return {"key": tkey, "exit_code": 127,
+                    "duration": round(time.time() - start, 3),
+                    "output": "[tool-missing] 找不到 python 解释器（面跑不起来）",
+                    "executed": None}
+        argv = [exe] + argv
+    # 递归哨兵：子进程里再调评审会被识别为嵌套 → 跳过自递归面（不再无限递归）
+    env = os.environ.copy()
+    env[NESTED_ENV] = "1"
     try:
         proc = subprocess.run(
-            info["cmd"], capture_output=True, text=True,
+            argv, capture_output=True, text=True,
             encoding="utf-8", errors="replace", cwd=cwd, timeout=timeout,
+            env=env,
         )
         out = (proc.stdout or "") + (proc.stderr or "")
         return {
@@ -278,15 +352,25 @@ def _parse_executed(out, kind):
     """
     import re
     if kind == "node":
-        # node --test 汇总：`# pass 11`
-        m = re.search(r"^#\s*pass\s+(\d+)", out, re.M)
+        # node --test 汇总，两种 reporter 都要认：
+        #   Node 18~22（TAP）：`# pass 11`
+        #   Node 24+（spec）：`ℹ pass 11`
+        m = re.search(r"^[#\u2139]\s*pass\s+(\d+)", out, re.M)
         if m:
             return int(m.group(1))
-        # bug-bench 汇总：`通过率: 22/22 (100%)` → 实跑数取分母（总断言数）
+        m = re.search(r"^[#\u2139]\s*tests\s+(\d+)", out, re.M)
+        if m:
+            return int(m.group(1))
+        # bug-bench 汇总：`通过率: 22/22 (100%)` → 实跑数取**分母**（总断言数）。
+        # 旧写法读成 100（把「通过率 100%」当成 100 例）—— 那是拿百分比冒充例数。
         m = re.search(r"通过率[:：]\s*(\d+)\s*/\s*(\d+)", out)
         if m:
             return int(m.group(2))
         return None
+    # python 面：unittest `Ran 103 tests`（标准库）/ pytest `103 passed`（装了 pytest 时）
+    m = re.search(r"^Ran\s+(\d+)\s+tests?\b", out, re.M)
+    if m:
+        return int(m.group(1))
     m = re.search(r"(\d+)\s+passed", out)
     return int(m.group(1)) if m else None
 
@@ -313,6 +397,7 @@ class LocalReviewer(object):
                 "degraded_reason": str(e),
                 "changed": [], "targets": sorted(LOCAL_TEST_TARGETS),
                 "counts": {"added": 0, "dissolved": 0, "legacy": 0, "excluded": 0},
+                "nested_skipped": [], "uncovered": False,
                 "reason": "基线不可解析 → 保守降级全树重跑",
             }
 
@@ -323,14 +408,25 @@ class LocalReviewer(object):
         tri["legacy"] = sorted(set(LOCAL_TEST_TARGETS) - set(targets))
 
         mode = "incremental" if targets else "none"
+        # uncovered：有变更但一个测试面都没命中 → 不是「无变更」，不许当 no-op 绿灯
+        uncovered = bool(files) and not targets
+        if targets:
+            reason = "增量选择：%d 个变更文件 → %d 个受影响测试面" % (
+                len(files), len(targets))
+        elif uncovered:
+            reason = ("有变更但未命中任何测试面（uncovered）→ 不计绿"
+                      "（%d 个变更文件）" % len(files))
+        else:
+            reason = "无增量：计划 0（不兜底补跑）"
         return {
             "mode": mode, "degraded": False, "degraded_reason": None,
             "changed": files, "targets": targets, "counts": {
                 "added": len(added), "dissolved": len(dissolved),
                 "legacy": len(tri["legacy"]), "excluded": len(tri["excluded"]),
             }, "tri": tri,
-            "reason": ("增量选择：%d 个变更文件 → %d 个受影响测试面" % (
-                len(files), len(targets))) if targets else "无增量：计划 0（不兜底补跑）",
+            "nested_skipped": tri.get("nested_skipped", []),
+            "uncovered": uncovered,
+            "reason": reason,
         }
 
     def review(self, base, head, dry_run=False):
@@ -361,6 +457,9 @@ class LocalReviewer(object):
         failed = [r for r in results if r["exit_code"] != 0]
         # 解析不出实跑数 → 不可信（不冒充）
         unparsed = [r["key"] for r in results if r.get("executed") is None]
+        # 被递归哨兵跳过的面（命中了但会无限递归）
+        nested_skipped = list(plan.get("nested_skipped") or [])
+        changed = list(plan.get("changed") or [])
 
         if dry_run:
             verdict, blocked_reason = "dry-run", None
@@ -372,8 +471,22 @@ class LocalReviewer(object):
         elif unparsed:
             verdict = "blocked"
             blocked_reason = "实跑数不可解析（%s）→ 计数不可信，fail-closed" % ",".join(unparsed)
+        elif nested_skipped and not results:
+            # 全部命中面都被递归哨兵跳过 → 单列 skipped-nested，**不许借道 approved**
+            verdict = "blocked"
+            blocked_reason = ("skipped-nested：%s 全部被递归哨兵跳过"
+                              "（本轮未实跑，不许借道 approved）"
+                              % ",".join(nested_skipped))
         elif plan["mode"] == "none":
-            verdict, blocked_reason = "no-op", None
+            if not changed:
+                # 真的无变更 → no-op 合法
+                verdict, blocked_reason = "no-op", None
+            else:
+                # **假绿门禁**：有变更却没跑到任何面 → 判 blocked(uncovered)，
+                # 不许再报 no-op（= 等价绿灯）。退出码随之非 0。
+                verdict = "blocked"
+                blocked_reason = ("有变更但未命中任何测试面（uncovered）→ 不计绿"
+                                  "（%d 个变更文件）" % len(changed))
         else:
             verdict, blocked_reason = "approved", None
 
@@ -387,6 +500,8 @@ class LocalReviewer(object):
             "changed_files": plan.get("changed", []),
             "planned": plan["targets"],
             "counts": plan["counts"],
+            "nested_skipped": nested_skipped,
+            "uncovered": bool(plan.get("uncovered")),
             # 权责一致：本轮实跑 = 真实解析出的执行数
             "executed_total": executed_total,
             "results": results,
@@ -421,6 +536,13 @@ class LocalReviewer(object):
         ]
         if report["blocked_reason"]:
             lines += ["**阻断原因**：%s" % report["blocked_reason"], ""]
+        if report.get("nested_skipped"):
+            lines += ["**递归哨兵跳过（skipped-nested）**：%s"
+                      "（本轮未实跑，不许借道 approved）"
+                      % ", ".join(report["nested_skipped"]), ""]
+        if report.get("uncovered"):
+            lines += ["**未覆盖（uncovered）**：%d 个变更文件未命中任何测试面 → 不计绿"
+                      % len(report["changed_files"]), ""]
         if report["failed"]:
             lines += ["**失败面**：%s" % ", ".join(report["failed"]), ""]
         lines += [

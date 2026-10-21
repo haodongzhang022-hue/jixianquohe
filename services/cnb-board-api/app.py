@@ -25,7 +25,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
-ROOT = Path(__file__).resolve().parents[2]   # E:/CNBcool
+ROOT = Path(__file__).resolve().parents[2]   # 仓根（按本文件位置推导，不写死绝对路径）
 REG = ROOT / "registry" / "cnb-repos.json"
 DEPS = ROOT / "registry" / "deps.json"
 STATE = ROOT / ".cloud-sync" / "issue-state.json"

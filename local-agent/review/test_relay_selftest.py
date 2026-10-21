@@ -158,11 +158,66 @@ class TestModuleSurface(unittest.TestCase):
     def test_classify_is_module_level(self):
         self.assertTrue(callable(getattr(review_relay, "_classify", None)))
 
-    def test_cnb_timeout_is_15s(self):
-        # cnb-sync 的子进程预算是 60s，3 次调用必须 3×15s ≤ 60s
-        self.assertEqual(review_relay.CNB_TIMEOUT, 15)
+    def test_cnb_timeout_is_10s(self):
+        # 单次 cnb CLI 调用预算 10s（2026-10-21 吸收云端口径：原 15s → 10s）
+        self.assertEqual(review_relay.CNB_TIMEOUT, 10)
         sig = inspect.signature(review_relay.ReviewRelay._cnb)
-        self.assertEqual(sig.parameters["timeout"].default, 15)
+        self.assertEqual(sig.parameters["timeout"].default, 10)
+
+    def test_relay_budget_consistent(self):
+        # 整轮回传预算 40s；一次回传最多 3 次串行调用。
+        # 不变式：3×10s = 30s < 40s < 60s（cnb-sync 给回传器的子进程预算）
+        self.assertEqual(review_relay.RELAY_BUDGET, 40)
+        self.assertEqual(review_relay.MAX_RELAY_CALLS, 3)
+        self.assertLess(review_relay.MAX_RELAY_CALLS * review_relay.CNB_TIMEOUT,
+                        review_relay.RELAY_BUDGET)
+        self.assertLess(review_relay.RELAY_BUDGET, 60)
+
+    def test_budget_exhausted_does_not_open_issue(self):
+        """预算耗尽 → 不硬开 issue，条目留待发队列（channel 不得为 issue）。"""
+        with tempfile.TemporaryDirectory() as td:
+            rv = review_relay.ReviewRelay(root_dir=td)
+            rv.budget = review_relay._Budget(total=0, max_calls=0)
+            ok, detail, channel = rv.post_or_issue(
+                "x", repo="org/repo", pr=1, verdict="approved")
+            self.assertFalse(ok)
+            self.assertNotEqual(channel, "issue",
+                                "预算耗尽却改开 issue（404→issue 洪水）")
+            self.assertIn("预算", detail)
+
+    def test_missing_repo_does_not_open_issue(self):
+        """仓名判不出来 → 只评论/留痕，不改开 issue（不拿目录名猜仓名）。"""
+        with tempfile.TemporaryDirectory() as td:
+            rv = review_relay.ReviewRelay(root_dir=td)
+            calls = []
+
+            def fake_cnb(args, timeout=None):
+                calls.append(list(args))
+                return False, "未找到 cnb CLI（测试桩）"
+
+            rv._cnb = fake_cnb
+            ok, detail, channel = rv.post_or_issue("x", repo=None, pr=1)
+            self.assertFalse(ok)
+            self.assertEqual(channel, "none")
+            self.assertFalse(any("create-issue" in c for c in calls),
+                             "仓名判不出来却开 issue")
+
+    def test_missing_cli_does_not_open_issue(self):
+        """没有 cnb CLI（环境问题）→ 不放大成开 issue。"""
+        with tempfile.TemporaryDirectory() as td:
+            rv = review_relay.ReviewRelay(root_dir=td)
+            calls = []
+
+            def fake_cnb(args, timeout=None):
+                calls.append(list(args))
+                return False, "未找到 cnb CLI（PATH 与常见安装目录都没有）"
+
+            rv._cnb = fake_cnb
+            ok, detail, channel = rv.post_or_issue("x", repo="org/repo", pr=1)
+            self.assertFalse(ok)
+            self.assertEqual(channel, "none")
+            self.assertFalse(any("create-issue" in c for c in calls),
+                             "无 CLI 却开 issue（404→issue 洪水）")
 
     def test_missing_target_short_circuits(self):
         # 缺定位时直接降级返回，不触网、不写临时文件

@@ -29,10 +29,48 @@ import time
 
 OUTBOX = ".review-outbox"
 
-# 单次 cnb CLI 调用预算（秒）。2026-10-21 从 60s 下调到 15s：
-# cnb-sync 给本回传器的**整个子进程**预算是 60s，一次 drain 最多 3 次调用，
-# 60s×3 必然超预算 → 3×15s=45s 留出余量。返回值里注明该预算。
-CNB_TIMEOUT = 15
+# 回传预算口径（2026-10-21 吸收云端回执第 5 轮第 1/2 条）：
+#   单次 cnb CLI 调用预算 10s；整轮回传预算 40s；一次回传最多 3 次串行调用。
+#   不变式：3 × 10s = 30s < 40s（整轮预算） < 60s（cnb-sync 子进程预算）。
+# 预算耗尽 → **不硬开 issue**，条目留待发队列（下一轮再发），
+# 绝不把「超时 / 无 CLI」放大成开 issue（404→issue 洪水）。
+CNB_TIMEOUT = 10
+RELAY_BUDGET = 40
+MAX_RELAY_CALLS = 3
+
+
+class _Budget(object):
+    """整轮回传预算（秒 + 调用次数双闸）。"""
+
+    def __init__(self, total=RELAY_BUDGET, max_calls=MAX_RELAY_CALLS):
+        self.total = float(total)
+        self.max_calls = int(max_calls)
+        self.start = time.time()
+        self.calls = 0
+
+    @property
+    def remaining(self):
+        return self.total - (time.time() - self.start)
+
+    def can_call(self):
+        """还能不能再发一次 CLI（时间够 + 次数没满）。"""
+        return self.calls < self.max_calls and self.remaining >= CNB_TIMEOUT
+
+    def spend(self):
+        self.calls += 1
+
+
+def _issue_allowed(detail):
+    """这次失败**允许**改开 issue 吗？
+
+    预算耗尽 / 找不到 cnb CLI / 调用超时 —— 这三类是「环境问题」，
+    改开 issue 只会制造 404→issue 洪水（每轮重试再开一个）。一律不许开。
+    """
+    d = (detail or "")
+    for marker in ("回传预算耗尽", "未找到 cnb CLI", "调用超时", "[timeout]"):
+        if marker in d:
+            return False
+    return True
 
 
 def _classify(body, returncode, raw=None):
@@ -115,9 +153,11 @@ def _classify(body, returncode, raw=None):
 class ReviewRelay(object):
     """把本地评审结论回传云端（多通道降级）。"""
 
-    def __init__(self, root_dir=None, outbox=OUTBOX):
+    def __init__(self, root_dir=None, outbox=OUTBOX, budget=None):
         self.root_dir = root_dir or os.getcwd()
         self.outbox = os.path.join(self.root_dir, outbox)
+        # 整轮回传预算（单次 10s / 整轮 40s / 最多 3 次串行）
+        self.budget = budget if budget is not None else _Budget()
 
     # ---------- 通道 1：outbox 落盘（始终可用） ----------
     def write_outbox(self, report, comment_md):
@@ -182,6 +222,12 @@ class ReviewRelay(object):
         最多 3 次调用，60s×3 必然超预算 → 3×15s=45s。返回值里注明本次预算。
         判定逻辑抽成纯函数 _classify（见上），便于离线断言。
         """
+        # 预算闸：整轮预算耗尽 / 次数用满 → 不再发 CLI（条目留待发队列）
+        if not self.budget.can_call():
+            return False, ("回传预算耗尽（剩余 %.0fs < %ds 或已用满 %d 次）"
+                           " → 留待发队列，不硬开 issue"
+                           % (self.budget.remaining, CNB_TIMEOUT,
+                              self.budget.max_calls))
         try:
             import subprocess
             prefix, shown = self._cnb_bin()
@@ -192,15 +238,21 @@ class ReviewRelay(object):
                 argv.append("-v")
             proc = subprocess.run(argv, capture_output=True,
                                   text=True, timeout=timeout)
+            self.budget.spend()
             body = (proc.stdout or "").strip()
             tail = (body or proc.stderr or "").strip().splitlines()
             raw = tail[-1][:200] if tail else "rc=%d" % proc.returncode
             ok, detail = _classify(body, proc.returncode, raw)
-            budget = "预算%ds" % timeout
+            budget = "单次预算%ds/整轮%ds" % (timeout, self.budget.total)
             if ok:
                 return True, "cnb %s ok (%s, %s)" % (args[0], detail, budget)
             return False, "cnb %s 失败: %s (%s)" % (args[0], detail, budget)
+        except subprocess.TimeoutExpired:
+            self.budget.spend()
+            return False, ("cnb 调用超时（单次预算 %ds）→ 留待发队列，不硬开 issue"
+                           % timeout)
         except Exception as e:  # noqa
+            self.budget.spend()
             return False, "cnb 调用异常: %s" % e
 
     def _write_tmp(self, text):
@@ -320,7 +372,17 @@ class ReviewRelay(object):
         if ok:
             return True, detail, "comment"
         if not repo:
-            return False, detail, "none"
+            # 仓名判不出来（不猜目录名/组织名）→ 只留痕，**不改开 issue**。
+            # 猜出来的仓路径会 404 → 被改道开 issue → 每轮重试再开一个。
+            return False, detail + " | 仓路径判不出来：只留痕，不改开 issue", "none"
+        if not self.budget.can_call():
+            # 预算耗尽 → 不硬开 issue，条目留待发队列
+            return False, (detail + " | 回传预算耗尽 → 不开 issue"
+                           "（条目留待发队列）"), "none"
+        if not _issue_allowed(detail):
+            # 超时 / 无 CLI 等环境问题 → 不放大成开 issue
+            return False, (detail + " | 环境性失败 → 不开 issue"
+                           "（避免 404→issue 洪水）"), "none"
         body = (comment_md + "\n\n---\n\n### 回传落点说明（自动改道）\n\n"
                 "- 原定落点不可用：%s\n"
                 "- 按人类裁定路线改以 issue 留痕：提 issue 与 PR，云端审查后才合并；\n"
@@ -345,6 +407,12 @@ class ReviewRelay(object):
         out = []
         for name in sorted(os.listdir(pend)):
             if not name.endswith(".json"):
+                continue
+            if post and not self.budget.can_call():
+                # 整轮预算耗尽 → 停手，**剩余条目留在队列**（下一轮再发）
+                out.append({"file": name, "ok": False,
+                            "detail": "回传预算耗尽 → 条目留待发队列",
+                            "channel": "none"})
                 continue
             p = os.path.join(pend, name)
             with open(p, "r", encoding="utf-8") as f:

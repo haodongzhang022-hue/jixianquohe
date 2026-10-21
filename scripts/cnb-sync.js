@@ -146,6 +146,14 @@ const REVIEW_PENDING = path.join(ROOT, '.review-outbox', 'pending');
 // 没有显式原因就照常 drain（默认必须回传）；有原因才允许跳过，并把原因打进日志。
 function parseDrainArg(argv) {
   if (!argv.includes('--no-review-drain')) return { skip: false, reason: '', missingReason: false };
+  // = 形式：--review-drain-skip-reason=原因（与空格形式等价，两种都要支持）
+  const eqPrefix = '--review-drain-skip-reason=';
+  const eq = argv.find(a => typeof a === 'string' && a.startsWith(eqPrefix));
+  if (eq) {
+    const eqReason = eq.slice(eqPrefix.length).trim();
+    if (!eqReason) return { skip: false, reason: '', missingReason: true };
+    return { skip: true, reason: eqReason, missingReason: false };
+  }
   const i = argv.indexOf('--review-drain-skip-reason');
   if (i < 0) return { skip: false, reason: '', missingReason: true };
   const reason = String(argv[i + 1] || '').trim();

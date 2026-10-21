@@ -40,6 +40,25 @@ test('原因取值其实指向下一个开关 → 视为缺原因', () => {
   assert.equal(r.missingReason, true);
 });
 
+test('= 形式：--review-drain-skip-reason=原因 → 允许跳过并带原因', () => {
+  const r = loadParseDrainArg()(['--no-review-drain', '--review-drain-skip-reason=运维窗口']);
+  assert.equal(r.skip, true);
+  assert.equal(r.reason, '运维窗口');
+  assert.equal(r.missingReason, false);
+});
+
+test('= 形式但值为空 → 视为缺原因（不许跳过）', () => {
+  const r = loadParseDrainArg()(['--no-review-drain', '--review-drain-skip-reason=']);
+  assert.equal(r.skip, false);
+  assert.equal(r.missingReason, true);
+});
+
+test('= 形式但没有 --no-review-drain → 不跳过', () => {
+  const r = loadParseDrainArg()(['--review-drain-skip-reason=运维窗口']);
+  assert.equal(r.skip, false);
+  assert.equal(r.missingReason, false);
+});
+
 test('drain 必须真的接进主周期（字面量守卫）', () => {
   assert.match(SRC, /const rev = drainReviewPending\(\);/);
   assert.match(SRC, /drainReviewIfNeeded\(process\.argv\)/);
