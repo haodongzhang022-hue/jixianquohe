@@ -247,6 +247,14 @@ class TestSyncDaemonIntegration(unittest.TestCase):
         self.assertIn("const rev = drainReviewPending();", src,
                       "drainReviewPending 未进入 main 同步周期")
 
+    def test_drain_skip_requires_explicit_reason(self):
+        """跳过 drain 必须显式给出原因；缺原因一律照常 drain（默认必须回传）。"""
+        src = self._sync_src()
+        self.assertIn("--review-drain-skip-reason", src,
+                      "缺少跳过 drain 的显式原因参数（评审：跳过须标注原因）")
+        self.assertIn("parseDrainArg", src,
+                      "缺少 drain 跳过原因解析")
+
     def test_sync_reuses_existing_tick_no_new_poller(self):
         """不得为此新增定时器（防轮询常驻 —— 违反本机零轮询纪律）。"""
         src = self._sync_src()

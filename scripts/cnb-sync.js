@@ -131,6 +131,20 @@ function parseDrainArg(argv) {
   return { skip: true, reason, missingReason: false };
 }
 
+// drain 默认必须执行；只有显式给出跳过原因时才跳过（评审要求：跳过必须显式留痕）。
+function drainReviewIfNeeded(argv) {
+  const drainArg = parseDrainArg(argv);
+  if (drainArg.skip) {
+    console.log('[cnb-sync] 跳过本地评审回传，原因: ' + drainArg.reason);
+    return { drained: 0, posted: 0, skipped: 'skipped(--no-review-drain)', reason: drainArg.reason };
+  }
+  if (drainArg.missingReason) {
+    console.log('[cnb-sync] --no-review-drain 缺少 --review-drain-skip-reason，按默认照常 drain');
+  }
+  const rev = drainReviewPending();
+  return rev;
+}
+
 function drainReviewPending() {
   if (!fs.existsSync(REVIEW_PENDING)) return { drained: 0, skipped: 'no pending dir' };
   let names = [];
@@ -168,17 +182,7 @@ async function main() {
   console.log('[cnb-sync] CI 聚合: 绿=' + ci.green + ' 红=' + ci.red + ' 无=' + ci.none);
   // 本地评审结论回传（评审本地化：链路不断的最后一跳）
   // 2026-10-21：跳过 drain 必须给显式原因，否则照常 drain（默认必须回传）。
-  const drainArg = parseDrainArg(process.argv);
-  let rev;
-  if (drainArg.skip) {
-    rev = { drained: 0, posted: 0, skipped: 'skipped(--no-review-drain)', reason: drainArg.reason };
-    console.log('[cnb-sync] 跳过本地评审回传，原因: ' + drainArg.reason);
-  } else {
-    if (drainArg.missingReason) {
-      console.log('[cnb-sync] --no-review-drain 缺少 --review-drain-skip-reason，按默认照常 drain');
-    }
-    rev = drainReviewPending();
-  }
+  const rev = drainReviewIfNeeded(process.argv);
   if (rev.drained) {
     console.log('[cnb-sync] 本地评审回传: 待发=' + rev.drained + ' 成功=' + (rev.posted || 0)
       + (rev.err ? ' 错误=' + rev.err : ''));
