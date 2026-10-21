@@ -21,7 +21,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/zhuanyemishutuan",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 14,
         "branch": "main",
@@ -31,15 +31,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-20 17:06:14 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -54,7 +54,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hanghangchuzhuangyuan",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 4,
         "branch": "main",
@@ -64,15 +64,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-08 06:27:26 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -87,7 +87,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/cangkutongyongzhichiku",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "main",
@@ -97,15 +97,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-08 06:18:34 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -120,10 +120,9 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/zhishidiantiku",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
-        "open_prs": 0,
         "branch": "main",
         "ahead": 0,
         "behind": 0,
@@ -137,8 +136,9 @@
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -153,9 +153,9 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/dongjiagoushi",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
-        "open_issues": 8,
+        "open_issues": 1,
         "branch": "auto/architect-framework-7a13",
         "ahead": 0,
         "behind": 0,
@@ -163,15 +163,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-10-20 10:18:20 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "auto/architect-framework-7a13",
         "branch_intent": "auto/architect-framework-7a13",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -186,7 +186,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/youxikaifaxilieagent",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "main",
@@ -196,15 +196,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-07 22:51:15 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -219,7 +219,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/shengxuezhidao",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 2,
         "branch": "auto/shengxue-zhidao-ec86",
@@ -236,7 +236,7 @@
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null
       }
     },
@@ -252,9 +252,9 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/jixianquohe",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
-        "open_issues": 0,
+        "open_issues": 1,
         "branch": "main",
         "ahead": 0,
         "behind": 0,
@@ -262,15 +262,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-10-12 05:55:52 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -285,7 +285,7 @@
       "state": {
         "phase": "empty_cloud",
         "local_path": "E:/CNBcool/mirror/youhuacangkugoujian",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -295,15 +295,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": null,
-        "open_prs": 0,
         "cloud_default_branch": null,
         "branch_intent": null,
         "off_branch_intent": null,
         "local_only": null,
         "cloud_only": null,
         "align_state": "empty_cloud",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -316,26 +316,26 @@
       "desc": "结合几个当前强力的功能，做整合，实现更强的功能。| 维度 | Browser-Use | Stagehand | Chrome DevTools MCP | 原",
       "category": "self-enhance",
       "state": {
-        "phase": "synced",
+        "phase": "local_ahead",
         "local_path": "E:/CNBcool/mirror/dsh-OpenLiulan",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 2,
         "branch": "auto/browser-ai-forge-a3d8",
-        "ahead": 0,
+        "ahead": 1,
         "behind": 0,
         "secretary": null,
         "relay_gids": [],
         "dirty": 0,
-        "last_commit": "2026-09-18 20:37:53 +0800",
-        "open_prs": 1,
+        "last_commit": "2026-10-21 18:18:13 +0800",
+        "open_prs": 2,
         "cloud_default_branch": "auto/browser-ai-forge-a3d8",
         "branch_intent": "auto/browser-ai-forge-a3d8",
         "off_branch_intent": false,
-        "local_only": 0,
+        "local_only": 1,
         "cloud_only": 0,
-        "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_state": "local_ahead",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null
       },
       "category_reason": "DSH 插件（dsh-openliulan，git 源码通道直装）→ 增强自身工具链",
@@ -353,7 +353,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/tongyongyuanjiagoshikuangjia",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -363,15 +363,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-05 20:01:27 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -386,7 +386,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/kuahangyetongyongjiagoushituandui",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -396,15 +396,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-05 13:18:07 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -419,7 +419,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/xinxichidu",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 21,
         "branch": "main",
@@ -429,15 +429,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-08 14:53:51 +0800",
-        "open_prs": 2,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 2
       }
     },
     {
@@ -452,7 +452,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/sousuozengqiang",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "main",
@@ -462,15 +462,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-05 01:32:14 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       },
       "parent": "dsh-OpenLiulan",
       "sub_capability": true,
@@ -488,7 +488,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/yutouzhuanyong",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 2,
         "branch": "main",
@@ -498,15 +498,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-04 00:50:55 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -521,9 +521,9 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/fenbushijiaohu",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
-        "open_issues": 1,
+        "open_issues": 2,
         "branch": "main",
         "ahead": 0,
         "behind": 0,
@@ -531,15 +531,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-05 00:44:03 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -554,7 +554,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/bendidsh",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -564,15 +564,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-03 22:02:49 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -587,7 +587,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/chengjiedaima",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "main",
@@ -597,15 +597,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-03 12:59:23 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -620,7 +620,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/shikongxinxixuliejiucuo",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "auto/spacetime-correction-21e9",
@@ -630,15 +630,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-29 13:30:46 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "auto/spacetime-correction-21e9",
         "branch_intent": "auto/spacetime-correction-21e9",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -653,7 +653,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/orca-jiedan-dong",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -663,15 +663,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-19 00:15:31 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -686,7 +686,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-xiao-ce",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "feat/add-npc-hua-xiao-ce",
@@ -696,15 +696,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-18 05:53:54 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "feat/add-npc-hua-xiao-ce",
         "branch_intent": "feat/add-npc-hua-xiao-ce",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -719,7 +719,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/yunduanjiaohu",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "auto/task-protocol-9cfc",
@@ -729,15 +729,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-18 02:25:32 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "auto/task-protocol-9cfc",
         "branch_intent": "auto/task-protocol-9cfc",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -752,7 +752,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/jichuyuansuyanshengxiaoshuo",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 7,
         "branch": "auto/arch-plan-2714",
@@ -762,15 +762,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-16 03:17:28 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "auto/arch-plan-2714",
         "branch_intent": "auto/arch-plan-2714",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -785,7 +785,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huoqujiazhixinxi",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 5,
         "branch": "main",
@@ -795,15 +795,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-08-12 10:15:01 +0800",
-        "open_prs": 1,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -818,7 +818,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-xiao-ma",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -828,15 +828,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-07-30 16:24:50 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -851,7 +851,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/hua-lao-yan",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -861,15 +861,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-07-29 16:36:27 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -884,7 +884,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huashu-design",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "master",
@@ -894,15 +894,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-07-30 14:14:49 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "master",
         "branch_intent": "master",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -917,7 +917,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/huarec",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "master",
@@ -927,15 +927,15 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-07-30 22:59:58 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "master",
         "branch_intent": "master",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 0
       }
     },
     {
@@ -950,7 +950,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/piliangzijiedan-dong",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 3,
         "branch": "main",
@@ -960,7 +960,6 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-10-18 19:33:15 +0800",
-        "open_prs": 1,
         "branch_intent": "main",
         "branch_intent_note": "用户指定取 main 主干；该仓云端默认分支是 auto/agent-collab-research-3843（2026-10-15 声明，非异常）",
         "cloud_default_branch": "auto/agent-collab-research-3843",
@@ -968,8 +967,9 @@
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
-        "branch_drift": null
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
+        "branch_drift": null,
+        "open_prs": 1
       }
     },
     {
@@ -984,7 +984,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/cankaoku",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": "main",
@@ -994,17 +994,17 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-17 22:42:30 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null,
         "registered_at": "2026-10-20T11:57:24.482Z",
-        "registered_by": "register-missing-repos.mjs (ls-remote 实测)"
+        "registered_by": "register-missing-repos.mjs (ls-remote 实测)",
+        "open_prs": 0
       },
       "category_reason": "参考库/可拆解复用模块清单，目标是增强我们自己的能力 → 增强自身",
       "classified_at": "2026-10-21T02:46:38.877Z"
@@ -1021,7 +1021,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/cnb-agentic-memory",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "main",
@@ -1031,17 +1031,17 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-16 21:20:14 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null,
         "registered_at": "2026-10-20T11:57:24.482Z",
-        "registered_by": "register-missing-repos.mjs (ls-remote 实测)"
+        "registered_by": "register-missing-repos.mjs (ls-remote 实测)",
+        "open_prs": 0
       },
       "category_reason": "CNB Issue 智能体记忆系统 → agent 记忆能力，增强自身",
       "classified_at": "2026-10-21T02:46:38.877Z"
@@ -1058,7 +1058,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/tankexiaoyouxi",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 3,
         "branch": "main",
@@ -1068,17 +1068,17 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-10-06 23:07:58 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "main",
         "branch_intent": "main",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null,
         "registered_at": "2026-10-20T11:57:24.482Z",
-        "registered_by": "register-missing-repos.mjs (ls-remote 实测)"
+        "registered_by": "register-missing-repos.mjs (ls-remote 实测)",
+        "open_prs": 0
       },
       "category_reason": "pkg描述=Noita风格FC坦克大战Roguelike网页游戏 → 普通业务项目",
       "classified_at": "2026-10-21T02:46:38.877Z"
@@ -1095,7 +1095,7 @@
       "state": {
         "phase": "synced",
         "local_path": "E:/CNBcool/mirror/tongyongzhuandshshipei",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 1,
         "branch": "feat/dsh-adapt-hub",
@@ -1105,17 +1105,17 @@
         "relay_gids": [],
         "dirty": 0,
         "last_commit": "2026-09-19 18:24:49 +0800",
-        "open_prs": 0,
         "cloud_default_branch": "feat/dsh-adapt-hub",
         "branch_intent": "feat/dsh-adapt-hub",
         "off_branch_intent": false,
         "local_only": 0,
         "cloud_only": 0,
         "align_state": "aligned",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null,
         "registered_at": "2026-10-20T11:57:24.482Z",
-        "registered_by": "register-missing-repos.mjs (ls-remote 实测)"
+        "registered_by": "register-missing-repos.mjs (ls-remote 实测)",
+        "open_prs": 0
       },
       "category_reason": "DSH 适配中台：把插件适配DSH的重复劳动固化为可复用能力 → 增强自身",
       "classified_at": "2026-10-21T02:46:38.877Z"
@@ -1132,7 +1132,7 @@
       "state": {
         "phase": "empty_cloud",
         "local_path": "E:/CNBcool/mirror/xiezuozhuangtaiku",
-        "last_sync": "2026-10-21T04:36:51.115Z",
+        "last_sync": "2026-10-21T13:06:11.431Z",
         "last_fetch": null,
         "open_issues": 0,
         "branch": null,
@@ -1149,7 +1149,7 @@
         "local_only": null,
         "cloud_only": null,
         "align_state": "empty_cloud",
-        "align_checked_at": "2026-10-21T05:08:52.195Z",
+        "align_checked_at": "2026-10-21T13:05:30.041Z",
         "branch_drift": null,
         "registered_at": "2026-10-20T11:57:24.482Z",
         "registered_by": "register-missing-repos.mjs (ls-remote 实测)"
