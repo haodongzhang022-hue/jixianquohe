@@ -192,6 +192,18 @@ function auditRepo(dir, entry) {
   if (onBranch && !r.cloud_default_branch) r.notes.push('云端默认分支取不到（对齐方向可能不是主线）');
   if (r.off_branch_intent) r.notes.push(`不在预期分支：本地 ${r.local_branch}，预期 ${r.branch_intent}`);
   if (r.registry_branch_mismatch) r.notes.push(`registry 声明分支 ${r.registry_branch_claimed} ≠ 实测 ${r.local_branch}`);
+  // 本地无提交：云端也空（ls-remote 无任何 ref）时是**判得出来**的事实（两边都没内容），
+  // 不该混进 unknown；本地无提交但云端有内容 → 判不出来。
+  if (!r.head) {
+    const ls0 = gitTry(dir, ['ls-remote', '--heads', 'origin'], 30000);
+    if (ls0.ok && !String(ls0.out || '').trim()) {
+      r.align_state = 'empty_cloud';
+      r.notes.push('both-empty -> 本地无提交且云端无任何 ref，无可对齐内容');
+      return r;
+    }
+    r.notes.push('local-no-commit -> unknown');
+    return r;
+  }
   if (!onBranch) { r.notes.push('detached-or-unknown-head'); return r; }
 
   // 远端对照点：本仓当前分支若在云端存在就用它，否则落到云端默认分支并记漂移
@@ -208,7 +220,28 @@ function auditRepo(dir, entry) {
   if (r.branch_drift === null && r.cloud_default_branch && r.local_branch !== r.cloud_default_branch && !sameBranch.ok) {
     r.branch_drift = { local: r.local_branch, cloud_default: r.cloud_default_branch };
   }
-  if (!r.remote_ref) { r.notes.push('no-remote-ref -> unknown'); return r; }
+  if (!r.remote_ref) {
+    // 云端整仓为空（ls-remote 无任何 ref）：这是**判得出来**的事实。
+    // 本地有提交 → 本地全部领先待上云；本地也无提交 → 两边都空（empty_cloud）。
+    const ls = gitTry(dir, ['ls-remote', '--heads', 'origin'], 30000);
+    if (ls.ok && !String(ls.out || '').trim()) {
+      if (r.head) {
+        const cnt = gitTry(dir, ['rev-list', '--count', 'HEAD']);
+        r.local_only = Number(cnt.out || 0);
+        r.cloud_only = 0;
+        r.ahead = r.local_only;
+        r.behind = 0;
+        r.align_state = 'local_ahead';
+        r.notes.push('remote-empty -> 云端空仓（无任何 ref），本地全部提交待上云');
+        return r;
+      }
+      r.align_state = 'empty_cloud';
+      r.notes.push('remote-empty -> 云端空仓（无任何 ref），无可对齐内容');
+      return r;
+    }
+    r.notes.push('no-remote-ref -> unknown');
+    return r;
+  }
 
   const remoteSha = gitTry(dir, ['rev-parse', r.remote_ref]);
   if (!remoteSha.ok) { r.notes.push('remote-ref-unresolvable -> unknown'); return r; }
@@ -240,8 +273,11 @@ const cloud = await fetchCloudRepoList();
 const reg = readJsonBomSafe(REG);
 const byName = new Map(reg.repos.map((r) => [r.name, r]));
 
+// wt-* 是开发席的临时 worktree（git worktree add 出来的），不是镜像仓：
+// 计入 mirror 会同时污染 mirror_count 与 unregistered_mirror（假缺口）。
+const isTempWorktree = (n) => /^wt-/.test(n);
 const dirs = fs.existsSync(MIRROR)
-  ? fs.readdirSync(MIRROR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+  ? fs.readdirSync(MIRROR, { withFileTypes: true }).filter((d) => d.isDirectory() && !isTempWorktree(d.name)).map((d) => d.name).sort()
   : [];
 const audits = dirs.map((d) => auditRepo(path.join(MIRROR, d), byName.get(d)));
 const auditByName = new Map(audits.map((a) => [a.name, a]));
@@ -271,6 +307,7 @@ const snapshot = {
       behind: '本地落后云端 = rev-list --count HEAD..<remoteRef>',
       branch_intent: '本地应停的分支（registry branch_intent 优先，否则=云端默认分支）',
       unknown_policy: '判不出来一律 null，绝不写 0（唯一事实纪律 §2）',
+      empty_cloud: '云端整仓为空（ls-remote 无任何 ref）= 判得出来的事实，单独记态，不计 unknown',
       remote_ref: '优先 origin/<本地分支>；缺失则 origin/<云端默认分支> 并记 branch_drift',
     },
     cloud_listing: { source: cloud.source, count: cloudNames ? cloudNames.length : null },
