@@ -28,8 +28,15 @@ for (const n of missing) {
     head = h ? h[1] : null;
     if (!head) empty = true;
   } catch (e) { empty = true; }
+  // 仓路径取**本地 git remote**（事实源）：组织下还有 yutoujing 等子命名空间，
+  // 写死 'dongdongxiaozu/<目录名>' 会给子命名空间仓登记错路径 → 云端 404 →
+  // 回传器改道开 issue → 每轮重试再开一个。取不到就留 null（判不出来，不猜）。
+  let remoteUrl = '';
+  try { remoteUrl = execFileSync('git', ['-C', dir, 'remote', 'get-url', 'origin'], { encoding: 'utf8', timeout: 15000 }).trim(); } catch (e) { remoteUrl = ''; }
+  const pm = remoteUrl.match(/cnb\.cool[\/:]([^/]+(?:\/[^/]+)+?)(?:\.git)?\s*$/i);
+  const repoPath = pm ? pm[1] : null;
   added.push({
-    name: n, path: 'dongdongxiaozu/' + n, web_url: 'https://cnb.cool/dongdongxiaozu/' + n,
+    name: n, path: repoPath, web_url: repoPath ? 'https://cnb.cool/' + repoPath : null,
     visibility: 'Public', flags: 'Unknown', lang: null, desc: '', category: 'undecided',
     state: {
       phase: empty ? 'empty-upstream' : 'cloned', local_path: dir.replace(/\\/g, '/'),

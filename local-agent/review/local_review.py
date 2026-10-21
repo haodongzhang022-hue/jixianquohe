@@ -91,6 +91,21 @@ LOCAL_TEST_TARGETS = {
         "cmd": ["node", "bug-bench/run.js"],
         "covers": ["bug-bench/"],
     },
+    # 2026-10-21（评审 R1）：本仓的工具层改动此前**没有任何测试面覆盖**，
+    # 评审器对 scripts/ 与 local-agent/ 的改动只能判 no-op（计划 0），
+    # 「绿了也不足信」。这里把两处登记为正式测试面：
+    #   - repo-scripts：node 契约测试（glob 由 node 自行展开，Node 22 的 --test 不吃裸目录）
+    #   - repo-local-agent：本地评审/回传链路的 pytest 套件
+    "repo-scripts": {
+        "pkg": ".", "kind": "node",
+        "cmd": ["node", "--test", "scripts/test/*.test.mjs"],
+        "covers": ["scripts/"],
+    },
+    "repo-local-agent": {
+        "pkg": ".", "kind": "python",
+        "cmd": ["python", "-m", "pytest", "local-agent", "-q"],
+        "covers": ["local-agent/"],
+    },
 }
 
 

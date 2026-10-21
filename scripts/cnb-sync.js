@@ -16,6 +16,23 @@ const MIRROR = path.join(ROOT, 'mirror');
 const STATE_DIR = path.join(ROOT, '.cloud-sync');
 const INBOX = path.join(STATE_DIR, 'inbox.md');
 const ISSUE_STATE = path.join(STATE_DIR, 'issue-state.json');
+
+// 仓路径正本：registry.path → 本地 git remote URL（事实源）→ 都没有就**判不出来**。
+// 2026-10-21：旧写法在 path 缺失时猜 'dongdongxiaozu/<目录名>'，但组织下还有
+// yutoujing 等**子命名空间**仓库 —— 猜出来的路径必然 404，404 又被回传器改道成
+// 开 issue，于是每轮重试再开一个（且 issue 挂到错仓上）。
+// 现在：判不出来就跳过并留痕，不猜、不开 issue。
+function resolveRepoPath(r) {
+  if (r && r.path) return r.path;
+  try {
+    const url = execFileSync('git', ['-C', path.join(MIRROR, r.name), 'remote', 'get-url', 'origin'],
+      { encoding: 'utf8', timeout: 15000, windowsHide: true }).trim();
+    // 路径可多段：组织/命名空间/仓库（如 dongdongxiaozu/yutoujing/xxx）
+    const m = url.match(/cnb\.cool[\/:]([^/]+(?:\/[^/]+)+?)(?:\.git)?\s*$/i);
+    if (m) return m[1];
+  } catch (e) { /* 无 remote / 不可达 → 判不出来 */ }
+  return null;
+}
 // 本轮 cnb-sync 自己算出来的字段：**只有**这些字段允许覆盖磁盘最新值。
 // 其余字段（align-audit 回写的 ahead/behind/align_state 等）一律保留磁盘最新值。
 const ROUND_VALUES = new Map();
@@ -57,7 +74,8 @@ async function pullIssues(reg) {
   if (fs.existsSync(ISSUE_STATE)) { try { old = JSON.parse(fs.readFileSync(ISSUE_STATE, 'utf8')); } catch {} }
   const snap = {};
   for (const r of reg.repos) {
-    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    const repoPath = resolveRepoPath(r);
+    if (!repoPath) { console.log('[cnb-sync] 跳过 ' + r.name + '：仓路径判不出来（不猜组织名，不开 issue）'); continue; }
     try {
       const raw = cnb(['issues', 'list-issues', '--repo', repoPath, '--state', 'open', '--page-size', '50', '-v']);
       const obj = JSON.parse(raw);
@@ -81,7 +99,8 @@ async function pullIssues(reg) {
   }
   // PR 状态拉取（v2.1）: 逐仓 open PR → 登记到 r.state.open_prs + PR 行入 snap[key].__pr__
   for (const r of reg.repos) {
-    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    const repoPath = resolveRepoPath(r);
+    if (!repoPath) { console.log('[cnb-sync] 跳过 ' + r.name + '：仓路径判不出来（不猜组织名，不开 issue）'); continue; }
     try {
       const raw = cnb(['pulls', 'list-pulls', '--repo', repoPath, '--state', 'open', '--page-size', '50', '-v']);
       const obj = JSON.parse(raw);
@@ -223,7 +242,8 @@ async function releaseScan(reg) {
   const news = [];
   const outgoing = {};
   for (const r of reg.repos) {
-    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    const repoPath = resolveRepoPath(r);
+    if (!repoPath) { console.log('[cnb-sync] 跳过 ' + r.name + '：仓路径判不出来（不猜组织名，不开 issue）'); continue; }
     try {
       const raw = cnb(['releases', 'list-releases', '--repo', repoPath, '--page-size', '20', '-v']);
       const obj = JSON.parse(raw);
@@ -362,7 +382,8 @@ const CI_STATE = path.join(STATE_DIR, 'ci-state.json');
 async function ciScan(reg) {
   const out = {};
   for (const r of reg.repos) {
-    const repoPath = r.path || ('dongdongxiaozu/' + r.name);
+    const repoPath = resolveRepoPath(r);
+    if (!repoPath) { console.log('[cnb-sync] 跳过 ' + r.name + '：仓路径判不出来（不猜组织名，不开 issue）'); continue; }
     try {
       const raw = cnb(['build', 'get-build-logs', '--repo', repoPath, '--page-size', '3', '-v']);
       const obj = JSON.parse(raw);
