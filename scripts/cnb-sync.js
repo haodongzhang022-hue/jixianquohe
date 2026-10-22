@@ -69,6 +69,15 @@ function cnb(args) {
 function run(cmd, args, cwd) {
   return execFileSync(cmd, args, { encoding: 'utf8', cwd, timeout: 120000 });
 }
+// 静默版：把子进程 stderr **捕获**而不是继承。
+// execFileSync 的 stderr 默认继承到父进程 stderr → git 在无 HEAD 的空仓上 fetch 时的
+// "fatal: ambiguous argument 'HEAD'" 会直接刷进守护日志（每轮 30 分钟两条）。
+function runQuiet(cmd, args, cwd) {
+  return execFileSync(cmd, args, {
+    encoding: 'utf8', cwd, timeout: 120000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
 function loadReg() {
   let raw = fs.readFileSync(REG, 'utf8').replace(/^\uFEFF/, '');
   return JSON.parse(raw);
@@ -85,7 +94,7 @@ async function gitFetchAll(reg) {
     const gitDir = path.join(MIRROR, d, '.git');
     if (!fs.existsSync(gitDir)) continue;
     try {
-      const out = run('git', ['fetch', '--all', '--prune'], path.join(MIRROR, d));
+      const out = runQuiet('git', ['fetch', '--all', '--prune'], path.join(MIRROR, d));
       results.push({ name: d, ok: true, out: (out || '').split('\n').filter(l => l).slice(-2).join(' | ') });
     } catch (e) {
       results.push({ name: d, ok: false, err: String(e.message || e).slice(0, 200) });
@@ -353,22 +362,22 @@ async function gitIncrementDiff(reg) {
     if (!fs.existsSync(path.join(dir, '.git'))) continue;
     let branch = '', local = '', remote = '', cloud_only = '0', local_only = '0', files = [];
     try {
-      run('git', ['fetch', '--all', '--prune'], dir);
+      runQuiet('git', ['fetch', '--all', '--prune'], dir);
       // 分支名也要容错：空仓（无任何提交）时 rev-parse --abbrev-ref HEAD 会 fatal，
       // 错误文本会顺着 execFileSync 的异常冒到守护日志里刷噪声。
       branch = '';
-      try { branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim(); } catch { branch = ''; }
+      try { branch = runQuiet('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim(); } catch { branch = ''; }
       // 空仓（云端无任何 ref → 本地也无提交）没有可比内容：显式跳过。
       // 不用 rev-parse HEAD —— 无提交时它会打 fatal 噪声污染守护日志。
       let localHead = '';
-      try { localHead = run('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], dir).trim(); } catch { localHead = ''; }
+      try { localHead = runQuiet('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], dir).trim(); } catch { localHead = ''; }
       if (!localHead) { rows.push({ name: d, branch, skipped: 'empty-repo(no HEAD)' }); continue; }
       local = localHead;
       // 显式远端引用：优先 origin/<branch>，回退 origin/main / origin/master
       let remoteRef = 'origin/' + branch;
       let ok = true;
-      try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { ok = false; }
-      if (!ok) { remoteRef = 'origin/main'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remoteRef = 'origin/master'; try { remote = run('git', ['rev-parse', remoteRef], dir).trim(); } catch { remote = ''; } } }
+      try { remote = runQuiet('git', ['rev-parse', remoteRef], dir).trim(); } catch { ok = false; }
+      if (!ok) { remoteRef = 'origin/main'; try { remote = runQuiet('git', ['rev-parse', remoteRef], dir).trim(); } catch { remoteRef = 'origin/master'; try { remote = runQuiet('git', ['rev-parse', remoteRef], dir).trim(); } catch { remote = ''; } } }
       if (!remote || local === remote) continue;
       // 口径（2026-10-21 改名，值与 align-audit.mjs / 面板 state.ahead|behind 完全一致）：
       //   local_only = remote..local = 本地独有 = **本地领先** = ahead
@@ -390,13 +399,21 @@ async function gitIncrementDiff(reg) {
       rows.push({ name: d, branch, error: String(e.message || e).slice(0, 120) });
     }
   }
-  const real = rows.filter(r => !r.error);
+  // 跳过行（空仓，无可比内容）没有 files/remote_ref 等字段，**不能**混进 real ——
+  // 之前混进去导致 row.files.slice 抛异常，守护每轮崩、任务被清掉（且已并入 main）。
+  const real = rows.filter(r => !r.error && !r.skipped);
   if (real.length) {
     const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
     fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量（云端 vs 本地）\n');
     for (const row of real) {
       fs.appendFileSync(INBOX, '  - [' + row.name + '] ' + row.branch + ' vs ' + row.remote_ref + ': 本地领先' + row.ahead_commits + '/本地落后' + row.behind_commits + ' (' + row.direction + ') / ' + row.total_files + ' 文件: ' + row.files.slice(0, 8).join(', ') + (row.files.length > 8 ? ' …' : '') + '\n');
     }
+  }
+  const skipped = rows.filter(r => r.skipped);
+  if (skipped.length) {
+    const stamp = new Date().toLocaleString('zh-CN', { hour12: false });
+    fs.appendFileSync(INBOX, '\n## ' + stamp + ' git 增量跳过（' + skipped.length + ' 仓库：无可比内容）\n');
+    for (const s of skipped) fs.appendFileSync(INBOX, '  - [' + s.name + '] ' + s.skipped + '\n');
   }
   const errs = rows.filter(r => r.error);
   if (errs.length) {
