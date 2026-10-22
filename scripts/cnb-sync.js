@@ -354,7 +354,10 @@ async function gitIncrementDiff(reg) {
     let branch = '', local = '', remote = '', cloud_only = '0', local_only = '0', files = [];
     try {
       run('git', ['fetch', '--all', '--prune'], dir);
-      branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim();
+      // 分支名也要容错：空仓（无任何提交）时 rev-parse --abbrev-ref HEAD 会 fatal，
+      // 错误文本会顺着 execFileSync 的异常冒到守护日志里刷噪声。
+      branch = '';
+      try { branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], dir).trim(); } catch { branch = ''; }
       // 空仓（云端无任何 ref → 本地也无提交）没有可比内容：显式跳过。
       // 不用 rev-parse HEAD —— 无提交时它会打 fatal 噪声污染守护日志。
       let localHead = '';
